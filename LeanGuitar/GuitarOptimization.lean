@@ -149,8 +149,8 @@ theorem generateOptimal_minimal (cost : Cost) (c : Config) (length : Nat) (p q :
 -- 次の問い：全列挙を避ける枝刈りをしても最適解を失わないことをどう示すか。
 
 /-! ## 完全性
-現在の20割り当てでは開放弦が存在しない。この事実を使って
-有限な states が仕様上の全状態を含むことを示す。
+B♭の20割り当てには開放弦がない。以下の完全性証明ではこの事実に依存せず、
+開放弦では手の位置から列挙時の添字を復元する。
 -/
 theorem allowed_nonzero (c : Config) :
     (allowed c).all (fun n => decide (n.fret ≠ 0)) = true := by
@@ -158,8 +158,6 @@ theorem allowed_nonzero (c : Config) :
 
 theorem states_complete (c : Config) (f : FingeredNote)
     (hn : f.note ∈ allowed c) (hf : FitsHand f) : f ∈ states c := by
-  have hnz : f.note.fret ≠ 0 :=
-    of_decide_eq_true (List.all_eq_true.mp (allowed_nonzero c) f.note hn)
   unfold states
   apply List.mem_flatMap.mpr
   refine ⟨f.note, hn, List.mem_filter.mpr ⟨?_, decide_eq_true hf⟩⟩
@@ -179,7 +177,12 @@ theorem states_complete (c : Config) (f : FingeredNote)
       simp [he]
   | openString =>
     simp [FitsHand] at hf
-    exact False.elim (hnz hf.2)
+    apply List.mem_append.mpr
+    right
+    apply List.mem_map.mpr
+    refine ⟨pos - 1, List.mem_range.mpr (by omega), ?_⟩
+    have he : pos - 1 + 1 = pos := by omega
+    simp [he]
 
 /-- 探索の局所条件を残りの音列に対して再帰的に表す。 -/
 def LocalPath (acc : List FingeredNote) : List FingeredNote → Prop
