@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1040" height="217" viewBox="0 0 1040 217" font-family="Noto Sans CJK JP, Hiragino Sans, Meiryo, sans-serif" text-anchor="middle">
+<rect width="1040" height="217" rx="16" fill="#fff"/>
+<rect x="43" y="20" width="284" height="176" rx="10" fill="#f0f4fa"/>
+<text x="185" y="54" fill="#162945" font-size="20" font-weight="bold">2音目</text>
+<text x="185" y="102" fill="#162945" font-size="32" font-weight="bold">1弦 9F</text>
+<text x="185" y="138" fill="#162945" font-size="21" font-weight="bold">人差し指</text>
+<text x="185" y="175" fill="#00796e" font-size="21" font-weight="bold">ポジション 9</text>
+<text x="352" y="116" fill="#162945" font-size="26" font-weight="bold">→</text>
+<rect x="378" y="20" width="284" height="176" rx="10" fill="#e3f5f0"/>
+<text x="520" y="54" fill="#162945" font-size="20" font-weight="bold">3音目</text>
+<text x="520" y="102" fill="#162945" font-size="32" font-weight="bold">1弦 11F</text>
+<text x="520" y="138" fill="#162945" font-size="21" font-weight="bold">薬指・小指側</text>
+<text x="520" y="175" fill="#00796e" font-size="21" font-weight="bold">ポジション 9</text>
+<text x="687" y="116" fill="#162945" font-size="26" font-weight="bold">→</text>
+<rect x="713" y="20" width="284" height="176" rx="10" fill="#f0f4fa"/>
+<text x="855" y="54" fill="#162945" font-size="20" font-weight="bold">4音目</text>
+<text x="855" y="102" fill="#162945" font-size="32" font-weight="bold">1弦 9F</text>
+<text x="855" y="138" fill="#162945" font-size="21" font-weight="bold">人差し指</text>
+<text x="855" y="175" fill="#00796e" font-size="21" font-weight="bold">ポジション 9</text>
+</svg>

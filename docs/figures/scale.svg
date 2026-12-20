@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1040" height="165" viewBox="0 0 1040 165" font-family="Noto Sans CJK JP, Hiragino Sans, Meiryo, sans-serif" text-anchor="middle">
+<rect width="1040" height="165" rx="16" fill="#fff"/>
+<rect x="38" y="25" width="104" height="65" rx="10" fill="#00796e"/>
+<text x="90" y="68" fill="#fff" font-size="31" font-weight="bold">B♭</text>
+<text x="176" y="67" fill="#00796e" font-size="28" font-weight="bold">↔</text>
+<text x="176" y="124" fill="#162945" font-size="19" font-weight="bold">3 半音</text>
+<rect x="210" y="25" width="104" height="65" rx="10" fill="#f0f4fa"/>
+<text x="262" y="68" fill="#162945" font-size="31" font-weight="bold">D♭</text>
+<text x="348" y="67" fill="#00796e" font-size="28" font-weight="bold">↔</text>
+<text x="348" y="124" fill="#162945" font-size="19" font-weight="bold">2 半音</text>
+<rect x="382" y="25" width="104" height="65" rx="10" fill="#f0f4fa"/>
+<text x="434" y="68" fill="#162945" font-size="31" font-weight="bold">E♭</text>
+<text x="520" y="67" fill="#00796e" font-size="28" font-weight="bold">↔</text>
+<text x="520" y="124" fill="#162945" font-size="19" font-weight="bold">2 半音</text>
+<rect x="554" y="25" width="104" height="65" rx="10" fill="#f0f4fa"/>
+<text x="606" y="68" fill="#162945" font-size="31" font-weight="bold">F</text>
+<text x="692" y="67" fill="#00796e" font-size="28" font-weight="bold">↔</text>
+<text x="692" y="124" fill="#162945" font-size="19" font-weight="bold">3 半音</text>
+<rect x="726" y="25" width="104" height="65" rx="10" fill="#f0f4fa"/>
+<text x="778" y="68" fill="#162945" font-size="31" font-weight="bold">A♭</text>
+<text x="864" y="67" fill="#00796e" font-size="28" font-weight="bold">↔</text>
+<text x="864" y="124" fill="#162945" font-size="19" font-weight="bold">2 半音</text>
+<rect x="898" y="25" width="104" height="65" rx="10" fill="#00796e"/>
+<text x="950" y="68" fill="#fff" font-size="31" font-weight="bold">B♭</text>
+</svg>

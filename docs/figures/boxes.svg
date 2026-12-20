@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1040" height="242" viewBox="0 0 1040 242" font-family="Noto Sans CJK JP, Hiragino Sans, Meiryo, sans-serif" text-anchor="middle">
+<rect width="1040" height="242" rx="16" fill="#fff"/>
+<text x="235" y="40" fill="#162945" font-size="24" font-weight="bold">6F</text>
+<rect x="234" y="51" width="2" height="173" rx="0" fill="#b3c3ce"/>
+<text x="450" y="40" fill="#162945" font-size="24" font-weight="bold">9F</text>
+<rect x="449" y="51" width="2" height="173" rx="0" fill="#b3c3ce"/>
+<text x="665" y="40" fill="#162945" font-size="24" font-weight="bold">11F</text>
+<rect x="664" y="51" width="2" height="173" rx="0" fill="#b3c3ce"/>
+<text x="880" y="40" fill="#162945" font-size="24" font-weight="bold">13F</text>
+<rect x="879" y="51" width="2" height="173" rx="0" fill="#b3c3ce"/>
+<text x="73" y="89" fill="#162945" font-size="23" font-weight="bold">B1</text>
+<rect x="214" y="60" width="257" height="42" rx="21" fill="#00796e"/>
+<rect x="227" y="73" width="16" height="16" rx="8" fill="#fff"/>
+<rect x="442" y="73" width="16" height="16" rx="8" fill="#fff"/>
+<text x="73" y="146" fill="#162945" font-size="23" font-weight="bold">B2</text>
+<rect x="429" y="117" width="257" height="42" rx="21" fill="#162945"/>
+<rect x="442" y="130" width="16" height="16" rx="8" fill="#fff"/>
+<rect x="657" y="130" width="16" height="16" rx="8" fill="#fff"/>
+<text x="73" y="203" fill="#162945" font-size="23" font-weight="bold">B3</text>
+<rect x="644" y="174" width="257" height="42" rx="21" fill="#b04423"/>
+<rect x="657" y="187" width="16" height="16" rx="8" fill="#fff"/>
+<rect x="872" y="187" width="16" height="16" rx="8" fill="#fff"/>
+</svg>
