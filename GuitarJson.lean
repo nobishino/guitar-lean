@@ -54,7 +54,7 @@ def main (args : List String) : IO UInt32 := do
   let some c := configs.find? (fun x => configName x == name) | return ← usage
   let some n := count.toNat? | return ← usage
   if n == 0 then return ← usage
-  match generateOptimal (objective shiftOnly) c n with
+  match generateOptimal bFlat (objective shiftOnly) c n with
   | none =>
     IO.eprintln s!"No valid phrase for {name} with {n} notes."
     return 1

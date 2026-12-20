@@ -26,7 +26,7 @@ import Lean
 
 ## 基礎モデル
 
-lean-study の Issue #4 の段階1・2から発展させたもの。レギュラーチューニング、B♭マイナーペンタトニックを扱う。
+lean-study の Issue #4 の段階1・2から発展させたもの。レギュラーチューニング、全12キーのマイナーペンタトニックを扱う。
 音高は MIDI と同じ半音単位（C4 = 60）。フレットの上限は後の段階で定める。
 -/
 namespace LeanGuitar.Fretboard
@@ -250,22 +250,29 @@ def scaleFret (s : GuitarString) (k : Nat) : Nat :=
 def requiredStrings (c : Config) : List GuitarString :=
   (( [.s1, .s2, .s3, .s4, .s5, .s6] : List GuitarString).drop (configIndices c).2).take 3
 
-/-- B4・B5から始まる割り当ては従来どおり12フレット下げる。 -/
-def configNote (c : Config) (s : GuitarString) (offset : Nat) : Note :=
+/-- 3弦のうち最も低いフレット。基準形はまだオクターブを下げていない。 -/
+def shapeBase (c : Config) : Nat :=
   let k := (configIndices c).1
-  ⟨s, scaleFret s (k + offset) - (if k ≥ 3 then 12 else 0)⟩
+  (requiredStrings c).foldl (fun m s => min m (scaleFret s k)) 24
+
+/-- 3弦全体を一緒に移動する。最小フレットだけを0〜11に正規化し、
+    各音の相対位置を保つ。10は基準形のルートB♭。 -/
+def configNote (key : Key) (c : Config) (s : GuitarString) (offset : Nat) : Note :=
+  let base := shapeBase c
+  let low := (base + key.val + 12 - bFlat.val) % 12
+  ⟨s, low + (scaleFret s ((configIndices c).1 + offset) - base)⟩
 
 /-- 各ボックスは隣接2音。3ボックスの和集合は各弦の連続4音。 -/
-def allowed (c : Config) : List Note :=
+def allowed (key : Key) (c : Config) : List Note :=
   (requiredStrings c).flatMap fun s =>
-    (List.range 4).map (configNote c s)
+    (List.range 4).map (configNote key c s)
 
 /-- 両端の専有音。これらを使うことで2ボックスへの収まりを除く。 -/
-def lowEdge (c : Config) : List Note :=
-  (requiredStrings c).map fun s => configNote c s 0
+def lowEdge (key : Key) (c : Config) : List Note :=
+  (requiredStrings c).map fun s => configNote key c s 0
 
-def highEdge (c : Config) : List Note :=
-  (requiredStrings c).map fun s => configNote c s 3
+def highEdge (key : Key) (c : Config) : List Note :=
+  (requiredStrings c).map fun s => configNote key c s 3
 
 instance (key : Key) (a b : Note) : Decidable (AdjacentScaleNotes key a b) := by
   unfold AdjacentScaleNotes AscendingAdjacent
@@ -283,11 +290,11 @@ instance (a b c : Note) : Decidable (NoDoubleMove a b c) := by
   unfold NoDoubleMove
   infer_instance
 
-def pairsOK (p : List Note) : Bool :=
+def pairsOK (key : Key) (p : List Note) : Bool :=
   match p with
   | a :: b :: rest =>
-    decide (AdjacentScaleNotes bFlat a b ∧ SmallFretStep a b ∧ NoStringSkip a b) &&
-      pairsOK (b :: rest)
+    decide (AdjacentScaleNotes key a b ∧ SmallFretStep a b ∧ NoStringSkip a b) &&
+      pairsOK key (b :: rest)
   | _ => true
 
 def triplesOK (p : List Note) : Bool :=
@@ -311,37 +318,37 @@ def runsOK : List Note → Bool
   | [] => true
   | a :: rest => runOK a rest && runsOK rest
 
-def startsRoot : List Note → Bool
+def startsRoot (key : Key) : List Note → Bool
   | [] => false
-  | a :: _ => decide (pitch a % 12 = 10)
+  | a :: _ => decide (relativePitch key a % 12 = 0)
 
 -- 非空条件と条件04,05,06は順序によらない。条件05は両端の専有位置を使うこと。
-def coverage (c : Config) (p : List Note) : Bool :=
+def coverage (key : Key) (c : Config) (p : List Note) : Bool :=
   decide (p.length > 0) &&
-  p.all (fun n => decide (n ∈ allowed c)) &&
-  p.any (fun n => decide (n ∈ lowEdge c)) &&
-  p.any (fun n => decide (n ∈ highEdge c)) &&
+  p.all (fun n => decide (n ∈ allowed key c)) &&
+  p.any (fun n => decide (n ∈ lowEdge key c)) &&
+  p.any (fun n => decide (n ∈ highEdge key c)) &&
   (requiredStrings c).all (fun s => p.any (fun n => decide (n.guitarString = s)))
 
-def directionalOK (p : List Note) : Bool :=
-  startsRoot p && pairsOK p && triplesOK p && runsOK p
+def directionalOK (key : Key) (p : List Note) : Bool :=
+  startsRoot key p && pairsOK key p && triplesOK p && runsOK p
 
 -- 段階6：両方向の検査を明示した対称な仕様。
 -- coverage も両方向に適用するため、reverse のリスト補題に依存しない。
-def checkPhrase (c : Config) (p : List Note) : Bool :=
-  (coverage c p && directionalOK p) &&
-  (coverage c p.reverse && directionalOK p.reverse)
+def checkPhrase (key : Key) (c : Config) (p : List Note) : Bool :=
+  (coverage key c p && directionalOK key p) &&
+  (coverage key c p.reverse && directionalOK key p.reverse)
 
 /-- 従来のフレーズ条件をまとめた命題。指と手の位置のモデルは後述する。 -/
-def ValidPhraseFor (c : Config) (p : List Note) : Prop :=
-  checkPhrase c p = true
+def ValidPhraseFor (key : Key) (c : Config) (p : List Note) : Prop :=
+  checkPhrase key c p = true
 
-instance (c : Config) (p : List Note) : Decidable (ValidPhraseFor c p) := by
+instance (key : Key) (c : Config) (p : List Note) : Decidable (ValidPhraseFor key c p) := by
   unfold ValidPhraseFor
   infer_instance
 
-theorem reverse_valid (c : Config) (p : List Note) :
-    ValidPhraseFor c p → ValidPhraseFor c p.reverse := by
+theorem reverse_valid (key : Key) (c : Config) (p : List Note) :
+    ValidPhraseFor key c p → ValidPhraseFor key c p.reverse := by
   unfold ValidPhraseFor checkPhrase
   rw [List.reverse_reverse]
   intro h
@@ -349,11 +356,11 @@ theorem reverse_valid (c : Config) (p : List Note) :
   exact h
 
 -- 各割り当ての許容音域は24半音未満（全ての許容位置の組を検査）。
-def narrow (c : Config) : Bool :=
-  (allowed c).all (fun a => (allowed c).all (fun b =>
+def narrow (key : Key) (c : Config) : Bool :=
+  (allowed key c).all (fun a => (allowed key c).all (fun b =>
     decide (-24 < pitch b - pitch a ∧ pitch b - pitch a < 24)))
 
-theorem all_narrow (c : Config) : narrow c = true := by
+theorem all_narrow (c : Config) : narrow bFlat c = true := by
   cases c <;> decide
 
 theorem same_root_in_narrow_range (key : Key) (a b : Note) (h : Walk key 12 a b)
@@ -472,17 +479,17 @@ def NaturalFingering (p : List FingeredNote) : Prop :=
   (p.all (fun n => decide (FitsHand n)) && fingerPairs p) = true
 
 /-- 【仕様2】生成器が満たすべき全体仕様。音楽的条件と自然な運指の両方を要求する。 -/
-def ValidFingered (c : Config) (p : List FingeredNote) : Prop :=
-  ValidPhraseFor c (p.map FingeredNote.note) ∧ NaturalFingering p
+def ValidFingered (key : Key) (c : Config) (p : List FingeredNote) : Prop :=
+  ValidPhraseFor key c (p.map FingeredNote.note) ∧ NaturalFingering p
 
-instance (c : Config) (p : List FingeredNote) : Decidable (ValidFingered c p) := by
+instance (key : Key) (c : Config) (p : List FingeredNote) : Decidable (ValidFingered key c p) := by
   unfold ValidFingered NaturalFingering
   infer_instance
 
 -- 各押弦位置から有限個の手の状態を作る。
 /-- 【アルゴリズム3a】指定ボックスの各音について指と手の位置の候補を列挙し、FitsHand で絞る。 -/
-def states (c : Config) : List FingeredNote :=
-  (allowed c).flatMap fun n =>
+def states (key : Key) (c : Config) : List FingeredNote :=
+  (allowed key c).flatMap fun n =>
     (([⟨n, .index, ⟨n.fret⟩⟩, ⟨n, .pinky, ⟨n.fret - 2⟩⟩,
       ⟨n, .pinky, ⟨n.fret - 3⟩⟩] : List FingeredNote) ++
       (List.range 19).map (fun k => FingeredNote.mk n .openString ⟨k+1⟩)).filter fun f => decide (FitsHand f)
@@ -490,36 +497,36 @@ def states (c : Config) : List FingeredNote :=
 -- 残り音数に関する構造再帰。逆順の acc を保持する。
 -- 局所条件で枝刈りし、完成時に独立した全体仕様で検査する。
 /-- 【アルゴリズム3b】深さ優先探索の本体。残り音数を減らしながら候補を1音ずつ追加し、局所条件に反する枝を捨てる。 -/
-def search (c : Config) : Nat → List FingeredNote → List (List FingeredNote)
+def search (key : Key) (c : Config) : Nat → List FingeredNote → List (List FingeredNote)
   | 0, acc => [acc.reverse]
   | k+1, acc =>
-    (states c).flatMap fun n =>
+    (states key c).flatMap fun n =>
       if (match acc with
-          | [] => decide (pitch n.note % 12 = 10)
+          | [] => decide (relativePitch key n.note % 12 = 0)
           | a :: _ => decide (NaturalTransition a n ∧
-              AdjacentScaleNotes bFlat a.note n.note ∧ SmallFretStep a.note n.note))
-      then search c k (n :: acc)
+              AdjacentScaleNotes key a.note n.note ∧ SmallFretStep a.note n.note))
+      then search key c k (n :: acc)
       else []
 
 /-- 【アルゴリズム3】生成器の公開入口。割り当て c と音数 length を受け取り、search の結果を ValidFingered で最終検査する。 -/
-def generate (c : Config) (length : Nat) : List (List FingeredNote) :=
-  (search c length []).filter fun p => decide (ValidFingered c p)
+def generate (key : Key) (c : Config) (length : Nat) : List (List FingeredNote) :=
+  (search key c length []).filter fun p => decide (ValidFingered key c p)
 
 /-- 【証明4a】生成器の健全性。任意の出力が全体仕様 ValidFingered を満たす。最終フィルタの性質から証明する。完全性は別の定理が必要。 -/
-theorem generate_sound (c : Config) (p : List FingeredNote)
-    (length : Nat) (h : p ∈ generate c length) : ValidFingered c p := by
+theorem generate_sound (key : Key) (c : Config) (p : List FingeredNote)
+    (length : Nat) (h : p ∈ generate key c length) : ValidFingered key c p := by
   unfold generate at h
   have hp := (List.mem_filter.mp h).2
   exact of_decide_eq_true hp
 
 /-- 【証明4】このファイルの主題となる定理。任意の生成結果が NaturalFingering を満たすことを、generate_sound の右側の連言から取り出す。実際の人間の演奏可能性ではなく、定義した運指モデルに関する保証。 -/
-theorem generated_phrase_playable (c : Config) (p : List FingeredNote)
-    (length : Nat) (h : p ∈ generate c length) : NaturalFingering p :=
-  (generate_sound c p length h).2
+theorem generated_phrase_playable (key : Key) (c : Config) (p : List FingeredNote)
+    (length : Nat) (h : p ∈ generate key c length) : NaturalFingering p :=
+  (generate_sound key c p length h).2
 
 /-- 全20割り当てに13音の有効なフレーズが存在する。 -/
 theorem exists_13_for_all_configs (c : Config) :
-    ∃ p, ValidFingered c p ∧ p.length = 13 := by
+    ∃ p, ValidFingered bFlat c p ∧ p.length = 13 := by
   cases c with
   | c11 =>
     refine ⟨[⟨⟨.s1, 6⟩, .index, ⟨6⟩⟩,
