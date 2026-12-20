@@ -26,7 +26,7 @@
 
 **「このフレーズなら無理なく弾ける」。その感覚を、左手の動きからどう説明できるでしょうか？**
 
-このリポジトリでは、**1音ずつ無理なく押さえられること**と、**次の音へ自然に移れること**を、左手のルールとして定義しました。そして、生成器が出すどのフレーズもそのルールを満たすことを、Lean 4 で[証明しています](LeanGuitar/GuitarPhrases.lean#L497-L506)。
+このリポジトリでは、**1音ずつ無理なく押さえられること**と、**次の音へ自然に移れること**を、左手のルールとして定義しました。そして、生成器が出すどのフレーズもそのルールを満たすことを、Lean 4 で[証明しています](LeanGuitar/GuitarPhrases.lean#L499-L508)。
 
 Lean は、プログラムと、そのプログラムについての数学的な証明を一緒に書ける言語です。ここではギターを弾くときの感覚を、Lean が確かめられる言葉にするところから始めます。
 
@@ -61,11 +61,14 @@ flowchart TD
 | 調べること | Lean での名前 | このモデルでのルール |
 |---|---|---|
 | その位置から届くか | [FitsHand](LeanGuitar/GuitarPhrases.lean#L383-L389) | 人差し指は基準位置、薬指・小指側は2または3フレット先 |
-| 指を交替するとき | [NaturalTransition](LeanGuitar/GuitarPhrases.lean#L392-L399) | 手の位置を保つ |
+| 人差し指 → 薬指・小指側 | [NaturalTransition](LeanGuitar/GuitarPhrases.lean#L392-L400) | 手の位置を保つ |
+| 薬指・小指側 → 人差し指 | 同上 | 直前の押弦位置より2または3フレット低い位置へ移る。基準位置の変更も許す |
 | 人差し指を続けるとき | 同上 | 同じ弦の上で移動する |
 | 薬指・小指側を続けるとき | 同上 | この動きは許さない |
 
-開放弦の前後には手の移動制限を設けていません。現在の20通りの指板の割り当てには開放弦が含まれないことも [allowed_nonzero](LeanGuitar/GuitarOptimization.lean#L151-L153) で証明しています。
+たとえば、小指で13Fを押さえたとき、基準位置が11Fでも、次の人差し指を10Fに置けます。逆に基準位置10Fから11Fへ移ることもできます。同じ弦でも隣の弦でも、この伸縮は許容します（音の並びなど他の条件は別途満たす必要があります）。小指を支点とする伸縮であり、小指のスライドではありません。
+
+開放弦の前後には手の移動制限を設けていません。現在の20通りの指板の割り当てには開放弦が含まれないことも [allowed_nonzero](LeanGuitar/GuitarOptimization.lean#L155-L157) で証明しています。
 
 **どの動きを自然と考えるかは、モデルを作る側の判断です。** 実際には別の指使いを好む人もいます。Lean が保証するのは、決めたルールを生成器が守ることです。
 
@@ -113,7 +116,7 @@ flowchart LR
     C -->|"位置を保ち交替"| D["4音目 · 9F<br/>人・位置9"]
 ```
 
-箱の中を調べるのが `FitsHand`、矢印を調べるのが `NaturalTransition` です。この両方をフレーズ全体に求めるのが [NaturalFingering](LeanGuitar/GuitarPhrases.lean#L453-L460) です。
+箱の中を調べるのが `FitsHand`、矢印を調べるのが `NaturalTransition` です。この両方をフレーズ全体に求めるのが [NaturalFingering](LeanGuitar/GuitarPhrases.lean#L455-L462) です。
 
 ```lean
 def NaturalFingering (p : List FingeredNote) : Prop :=
@@ -168,7 +171,7 @@ flowchart TD
     D -->|右側| E
 ```
 
-[仕様の定義](LeanGuitar/GuitarPhrases.lean#L459-L464) は「この運指付きフレーズが条件を満たす」という主張を表します。ここでいう「有効」は、図の左側と右側の両方を満たすという意味です。
+[仕様の定義](LeanGuitar/GuitarPhrases.lean#L461-L466) は「この運指付きフレーズが条件を満たす」という主張を表します。ここでいう「有効」は、図の左側と右側の両方を満たすという意味です。
 
 ```lean
 def ValidFingered (c : Config) (p : List FingeredNote) : Prop :=
@@ -189,16 +192,16 @@ flowchart TD
     C -->|"満たさない"| E["除外"]
 ```
 
-たとえば途中の指使いがすべて自然でも、最後まで2本の弦しか使わなければ検査で落ちます。実際の [generate](LeanGuitar/GuitarPhrases.lean#L493-L494) には、この最終検査が1行で書かれています。
+たとえば途中の指使いがすべて自然でも、最後まで2本の弦しか使わなければ検査で落ちます。実際の [generate](LeanGuitar/GuitarPhrases.lean#L495-L496) には、この最終検査が1行で書かれています。
 
 ```lean
 def generate (c : Config) (length : Nat) : List (List FingeredNote) :=
   (search c length []).filter fun p => decide (ValidFingered c p)
 ```
 
-`filter` は条件に合うものだけを残す操作です。だから出力リストに入っているフレーズは必ず `ValidFingered` を満たします。これを**健全性**と呼び、[generate_sound](LeanGuitar/GuitarPhrases.lean#L497-L501) で証明しています。
+`filter` は条件に合うものだけを残す操作です。だから出力リストに入っているフレーズは必ず `ValidFingered` を満たします。これを**健全性**と呼び、[generate_sound](LeanGuitar/GuitarPhrases.lean#L499-L503) で証明しています。
 
-では、冒頭で約束した「生成されたフレーズは自然な運指を持つ」という定理を読んでみましょう。[証明は最後の1行](LeanGuitar/GuitarPhrases.lean#L504-L506)です。
+では、冒頭で約束した「生成されたフレーズは自然な運指を持つ」という定理を読んでみましょう。[証明は最後の1行](LeanGuitar/GuitarPhrases.lean#L506-L508)です。
 
 ```lean
 theorem generated_phrase_playable (c : Config) (p : List FingeredNote)
@@ -253,7 +256,7 @@ flowchart TD
 
 ![手の位置は6、9、9、9と続き、2弦で9、9、11、11、11。3弦と最後の2弦も11。各区間のコストは1、1、0、0](docs/figures/runs.svg)
 
-現在の20通りでは、**同じ弦を続けて弾く区間ごとに、ポジション移動回数を二乗して合計**します。最初に手を置く動作は数えません。
+現在の20通りでは、**同じ弦を続けて弾く区間ごとに、ポジション移動回数を二乗して合計**します。最初に手を置く動作は数えません。また、小指側から人差し指への伸縮は、基準位置が変わっても移動回数に含めません（`chargedShift`）。
 
 - 1弦で 6 → 9 が1回。2弦で 9 → 11 が1回。3弦と最後の2弦では移動なし。合計は **1² + 1² + 0² + 0² = 2** です。
 - 一度ほかの弦へ移ったら、元の弦に戻っても新しい区間として数えます。
@@ -291,7 +294,7 @@ def repeatPenalty (gap : Nat) : Nat :=
 
 ### フレーズ全体を比べる
 
-その場で移動の少ない指を選ぶと、次の音で困るかもしれません。[generateOptimal](LeanGuitar/GuitarOptimization.lean#L132-L138) は最後まで弾ける候補を列挙してから、フレーズ全体のコストを比べます。評価関数を引数として渡せるので、同じ生成器で採点方法を切り替えられます。
+その場で移動の少ない指を選ぶと、次の音で困るかもしれません。[generateOptimal](LeanGuitar/GuitarOptimization.lean#L136-L142) は最後まで弾ける候補を列挙してから、フレーズ全体のコストを比べます。評価関数を引数として渡せるので、同じ生成器で採点方法を切り替えられます。
 
 ```mermaid
 flowchart TD
@@ -325,11 +328,11 @@ flowchart TD
     D --> E["generate_complete · 生成リストに必ず入る"]
 ```
 
-[search_complete](LeanGuitar/GuitarOptimization.lean#L213-L237) で使うのが**帰納法**です。残りが0音ならすでに到着。残りが1音以上なら、先頭の1音を選べることを示し、残りに同じ議論を使います。毎回1音減るので、11音以外にも使える証明になります。
+[search_complete](LeanGuitar/GuitarOptimization.lean#L217-L241) で使うのが**帰納法**です。残りが0音ならすでに到着。残りが1音以上なら、先頭の1音を選べることを示し、残りに同じ議論を使います。毎回1音減るので、11音以外にも使える証明になります。
 
 ### 評価関数を替えても同じ証明が使える理由
 
-[Cost の定義](LeanGuitar/GuitarOptimization.lean#L63-L67) を見てみましょう。
+[Cost の定義](LeanGuitar/GuitarOptimization.lean#L67-L71) を見てみましょう。
 
 ```lean
 abbrev Cost := List FingeredNote → Nat
@@ -347,13 +350,13 @@ open LeanGuitar.Optimization
 #check generateOptimal shiftCost
 ```
 
-どちらも [generateOptimal](LeanGuitar/GuitarOptimization.lean#L132-L134) に評価関数を1つ渡した形です。残る引数は指板の割り当てと音数です。`#check` は式の型を表示します。どちらも同じ型になることを確かめられます。
+どちらも [generateOptimal](LeanGuitar/GuitarOptimization.lean#L136-L138) に評価関数を1つ渡した形です。残る引数は指板の割り当てと音数です。`#check` は式の型を表示します。どちらも同じ型になることを確かめられます。
 
 候補を漏れなく列挙する証明には点数が登場しません。候補から最小のものを選ぶ証明も、自然数の大小を比較できれば成り立ちます。だから、今後新しい採点方法を考えても、次の定理の `cost` にその関数を渡せます。
 
 ### 最後の1行を読む
 
-次が [最小性の定理の全文](LeanGuitar/GuitarOptimization.lean#L271-L276) です。`p` を生成器が選んだ解、`q` を自分で考えた別の候補だと思って読んでください。
+次が [最小性の定理の全文](LeanGuitar/GuitarOptimization.lean#L275-L280) です。`p` を生成器が選んだ解、`q` を自分で考えた別の候補だと思って読んでください。
 
 ```lean
 theorem generateOptimal_globally_minimal (cost : Cost)
@@ -382,9 +385,20 @@ flowchart TD
 
 最後の1行は内側の括弧から読めます。内側で完全性を使って `q` がリストにあると示し、外側でリスト内の最小性を使います。`q` は条件を満たすどの候補でもよいので、これで仕様全体に対する最小性が得られます。
 
-冒頭の11音に戻ると、同じ `c11` の11音なら、別のメロディーや運指を考えても、標準の評価で19点を下回る有効な候補はありません。移動だけで評価したときの最小値は2点です。
+冒頭の11音は採点の説明用の例です。伸縮を許す以前のモデルでは最適解でしたが、現在のモデルでの最小値を示すものではありません。
 
-**証明の範囲**も大切です。この定理は、どんな音数でも解があるとは主張しません。また、JSON への書き出しは実行テストで確認しており、TAB画像への変換も含めて形式証明の範囲外です。
+### 解の存在性
+
+健全性・完全性・最適性だけでは、解が存在することは保証されません。以前の運指モデルでは、20通りのうち2通りで解が存在しないという探索結果が得られました。小指を支点とする伸縮を許すようモデルを見直した結果、現在は次の定理を Lean で証明しています。
+
+```lean
+theorem exists_13_for_all_configs (c : Config) :
+    ∃ p, ValidFingered c p ∧ p.length = 13
+```
+
+[存在性の証明](LeanGuitar/GuitarPhrases.lean#L510-L513) は各割り当てについて具体的な13音の証人を構成し、`decide` で仕様を検査します。完全性と合わせると、13音を指定した生成器は全20通りで空でない結果を返すことが分かります。[PR #7](https://github.com/nobishino/guitar-lean/pull/7) でCIを通過しました。
+
+**証明の範囲**も大切です。この存在定理は、どんな音数でも解があるとは主張しません。また、JSON への書き出しは実行テストで確認しており、TAB画像への変換も含めて形式証明の範囲外です。
 
 ## 実行
 
@@ -398,7 +412,7 @@ cat phrase.json
 
 - `c11` の最初の 1 は開始ボックス **B1**、次の 1 は範囲のいちばん細い弦 **1弦**。ここから連続する3ボックスと3本の弦を使います。
 - 空白の後の `11` は **11音**。任意の正の音数を指定できます。長くすると探索量が急増するので、まずはこの例がおすすめです。
-- コマンドの出力は [JSON](docs/guitar-json.md) です。冒頭の図はそのデータをTAB譜にしたものです。音価や拍子は指定していません。
+- コマンドの出力は [JSON](docs/guitar-json.md) です。冒頭の図は旧モデルで生成したデータをTAB譜にした説明用の例です。音価や拍子は指定していません。
 
 ### 反復を評価するとどう変わるか
 
@@ -407,7 +421,7 @@ cat phrase.json
 .lake/build/bin/guitar-json c11 13 > combined.json
 ```
 
-[JSON v2](docs/guitar-json.md) では、どちらの方式でも移動点と反復点を両方出力します。13音の例で、採点に関する項目だけを抜き出すとこうなります。
+[JSON v2](docs/guitar-json.md) では、どちらの方式でも移動点と反復点を両方出力します。以下は伸縮を許す以前のモデルでの13音の出力例です。現在のモデルでは最適解や点数が変わり得ます。
 
 ```json
 {"mode":"shift-only","cost":2,"shiftCost":2,"repetitionCost":25}
@@ -426,7 +440,7 @@ cat phrase.json
 | 15 | 移動のみ | 2 | 36 | 7 |
 | 15 | 移動＋反復 | 2 | 10 | 10 |
 
-この表は [CLI の出力テスト](tests/test_guitar_json.py) でも確認しています。ほかの設定では、合計を下げるために移動が増えることもあります。
+現在の [CLI の出力テスト](tests/test_guitar_json.py) は旧モデルの固定点数ではなく、独立再採点との一致、および同一弦・異弦の伸縮が無課金であることを検査します。ほかの設定では、合計を下げるために移動が増えることもあります。
 
 **試してみよう。** 音数を `1` にするとどうなるでしょう？ 1音では3本の弦を使い切れないので解がありません。終了コードは成功なら 0、解なしなら 1、引数不正なら 2 です。
 
@@ -447,7 +461,7 @@ open LeanGuitar.Fretboard
 | 読みたいところ | ファイルと入口 |
 |---|---|
 | 自然な運指の定義 | [GuitarPhrases.lean](LeanGuitar/GuitarPhrases.lean#L383-L399) の `FitsHand`、`NaturalTransition` |
-| フレーズ全体の有効性と証明 | [同ファイル](LeanGuitar/GuitarPhrases.lean#L453-L506) の `NaturalFingering`、`ValidFingered`、`generated_phrase_playable` |
+| フレーズ全体の有効性と証明 | [同ファイル](LeanGuitar/GuitarPhrases.lean#L455-L508) の `NaturalFingering`、`ValidFingered`、`generated_phrase_playable` |
 | ボックスと音の条件 | [同ファイル](LeanGuitar/GuitarPhrases.lean#L194-L327) の `allowed`、`checkPhrase` |
 | 採点と最適性の証明 | [GuitarOptimization.lean](LeanGuitar/GuitarOptimization.lean) の `shiftCost`、`repetitionCost`、`fingeringCost`、`generate_complete`、`generateOptimal_globally_minimal` |
 | コマンドからの呼び出し | [GuitarJson.lean](GuitarJson.lean) の `main` と [出力テスト](tests/test_guitar_json.py) |
@@ -499,5 +513,7 @@ python3 tests/test_guitar_json.py
 ```
 
 ## 由来
+
+要求仕様とモデルが対話・形式検証を通じてどう発展したかは [HISTORY.md](HISTORY.md) を参照してください。
 
 [lean-study の移行時点](https://github.com/nobishii-agents/lean-study/tree/7fe698cbe7794c63bac0306c11cab8e42cedd01b) からギター関連のコードを分離した。移行前の履歴はリンク先で参照できる。
