@@ -4,8 +4,8 @@ import LeanGuitar.GuitarPhrases
 # ギターフレーズのスコアリングと最適化
 
 GuitarPhrases の制約充足モデルを変更せずに再利用する。
-1. `fingeringCost` は同一弦の連続区間ごとの移動回数の二乗を足す。
-2. `generateOptimal` は GuitarPhrases の生成候補から最小コストのものを選ぶ。
+1. `fingeringCost` は手の移動と押弦位置の反復を合算する。
+2. `generateOptimal` は任意の自然数値評価関数を受け取り、最小コストのものを選ぶ。
 3. `generateOptimal_sound` と `generateOptimal_minimal` は健全性と
    生成候補内での最適性を示す。後半では探索の完全性と仕様全体での最適性も扱う。
 -/
@@ -33,8 +33,8 @@ def costFrom (a : FingeredNote) (n : Nat) : List FingeredNote → Nat
     else
       (if a.hand = b.hand then 0 else 1) + costFrom b 0 rest
 
-/-- 評価関数。低いほど望ましい。 -/
-def fingeringCost : List FingeredNote → Nat
+/-- 移動コスト。弦を替えると区間内の移動回数をリセットする。 -/
+def shiftCost : List FingeredNote → Nat
   | [] => 0
   | a :: rest => costFrom a 0 rest
 
@@ -44,26 +44,48 @@ theorem split_cost (a b : Nat) :
   simp [Nat.add_mul, Nat.mul_add]
   omega
 
+/-- 位置を再使用するまでの音順の差。1音挟んで戻ると差は2。 -/
+def repeatPenalty (gap : Nat) : Nat :=
+  if gap ≤ 2 then 3 else if gap ≤ 4 then 2 else 1
+
+/-- 先頭の位置と一致する後続音をすべて数える。指と手の位置は比較しない。 -/
+private def repeatsFrom (first : Note) (gap : Nat) : List FingeredNote → Nat
+  | [] => 0
+  | b :: rest =>
+    (if first = b.note then repeatPenalty gap else 0) +
+      repeatsFrom first (gap + 1) rest
+
+/-- 各ペアを先に出た音から一度だけ採点する。弦をまたいでも数え続ける。 -/
+def repetitionCost : List FingeredNote → Nat
+  | [] => 0
+  | a :: rest => repeatsFrom a.note 1 rest + repetitionCost rest
+
+abbrev Cost := List FingeredNote → Nat
+
+/-- 標準の評価関数。どちらのコストも小さいほど望ましい。 -/
+def fingeringCost (p : List FingeredNote) : Nat :=
+  shiftCost p + repetitionCost p
+
 /-- 候補リストから最小コストの要素を選ぶ。同点なら先頭側を優先する。 -/
-def cheapest : List (List FingeredNote) → Option (List FingeredNote)
+def cheapest (cost : Cost) : List (List FingeredNote) → Option (List FingeredNote)
   | [] => none
   | p :: rest =>
-    match cheapest rest with
+    match cheapest cost rest with
     | none => some p
-    | some q => if fingeringCost p ≤ fingeringCost q then some p else some q
+    | some q => if cost p ≤ cost q then some p else some q
 
-theorem cheapest_mem (ps : List (List FingeredNote)) (p : List FingeredNote)
-    (h : cheapest ps = some p) : p ∈ ps := by
+theorem cheapest_mem (cost : Cost) (ps : List (List FingeredNote)) (p : List FingeredNote)
+    (h : cheapest cost ps = some p) : p ∈ ps := by
   induction ps with
   | nil => simp [cheapest] at h
   | cons a rest ih =>
-    cases e : cheapest rest with
+    cases e : cheapest cost rest with
     | none =>
       simp [cheapest, e] at h
       subst p
       simp
     | some q =>
-      by_cases hc : fingeringCost a ≤ fingeringCost q
+      by_cases hc : cost a ≤ cost q
       · simp [cheapest, e, hc] at h
         subst p
         simp
@@ -71,22 +93,22 @@ theorem cheapest_mem (ps : List (List FingeredNote)) (p : List FingeredNote)
         subst p
         exact List.mem_cons_of_mem a (ih e)
 
-theorem cheapest_minimal (ps : List (List FingeredNote)) (p : List FingeredNote)
-    (h : cheapest ps = some p) (q : List FingeredNote) (hq : q ∈ ps) :
-    fingeringCost p ≤ fingeringCost q := by
+theorem cheapest_minimal (cost : Cost) (ps : List (List FingeredNote)) (p : List FingeredNote)
+    (h : cheapest cost ps = some p) (q : List FingeredNote) (hq : q ∈ ps) :
+    cost p ≤ cost q := by
   induction ps generalizing p with
   | nil => simp at hq
   | cons a rest ih =>
-    cases e : cheapest rest with
+    cases e : cheapest cost rest with
     | none =>
       have empty : rest = [] := by
         cases rest with
         | nil => rfl
         | cons b bs =>
-          cases eb : cheapest bs with
+          cases eb : cheapest cost bs with
           | none => simp [cheapest, eb] at e
           | some z =>
-            by_cases hz : fingeringCost b ≤ fingeringCost z <;>
+            by_cases hz : cost b ≤ cost z <;>
               simp [cheapest, eb, hz] at e
       subst rest
       simp [cheapest] at h
@@ -95,7 +117,7 @@ theorem cheapest_minimal (ps : List (List FingeredNote)) (p : List FingeredNote)
       subst q
       exact Nat.le_refl _
     | some b =>
-      by_cases hc : fingeringCost a ≤ fingeringCost b
+      by_cases hc : cost a ≤ cost b
       · simp [cheapest, e, hc] at h
         subst p
         rcases List.mem_cons.mp hq with rfl | hrest
@@ -108,17 +130,17 @@ theorem cheapest_minimal (ps : List (List FingeredNote)) (p : List FingeredNote)
         · exact ih b e hrest
 
 /-- 最適化生成器。GuitarPhrases の全候補を列挙してから最小コストを選ぶ。 -/
-def generateOptimal (c : Config) (length : Nat) : Option (List FingeredNote) :=
-  cheapest (generate c length)
+def generateOptimal (cost : Cost) (c : Config) (length : Nat) : Option (List FingeredNote) :=
+  cheapest cost (generate c length)
 
-theorem generateOptimal_sound (c : Config) (length : Nat) (p : List FingeredNote)
-    (h : generateOptimal c length = some p) : ValidFingered c p :=
-  generate_sound c p length (cheapest_mem (generate c length) p h)
+theorem generateOptimal_sound (cost : Cost) (c : Config) (length : Nat) (p : List FingeredNote)
+    (h : generateOptimal cost c length = some p) : ValidFingered c p :=
+  generate_sound c p length (cheapest_mem cost (generate c length) p h)
 
-theorem generateOptimal_minimal (c : Config) (length : Nat) (p q : List FingeredNote)
-    (h : generateOptimal c length = some p) (hq : q ∈ generate c length) :
-    fingeringCost p ≤ fingeringCost q :=
-  cheapest_minimal (generate c length) p h q hq
+theorem generateOptimal_minimal (cost : Cost) (c : Config) (length : Nat) (p q : List FingeredNote)
+    (h : generateOptimal cost c length = some p) (hq : q ∈ generate c length) :
+    cost p ≤ cost q :=
+  cheapest_minimal cost (generate c length) p h q hq
 
 -- 次の問い：全列挙を避ける枝刈りをしても最適解を失わないことをどう示すか。
 
@@ -246,11 +268,11 @@ theorem generate_complete (c : Config) (length : Nat) (p : List FingeredNote)
   simpa [hl] using h
 
 /-- 仕様全体に対する最適性。列挙候補に限定しない。 -/
-theorem generateOptimal_globally_minimal
+theorem generateOptimal_globally_minimal (cost : Cost)
     (c : Config) (length : Nat) (p q : List FingeredNote)
-    (h : generateOptimal c length = some p)
+    (h : generateOptimal cost c length = some p)
     (hv : ValidFingered c q) (hl : q.length = length) :
-    fingeringCost p ≤ fingeringCost q :=
-  generateOptimal_minimal c length p q h (generate_complete c length q hv hl)
+    cost p ≤ cost q :=
+  generateOptimal_minimal cost c length p q h (generate_complete c length q hv hl)
 
 end LeanGuitar.Optimization

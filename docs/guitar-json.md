@@ -1,25 +1,37 @@
-# ギターフレーズ JSON v1
+# ギターフレーズ JSON v2
 
 [GuitarOptimization](../LeanGuitar/GuitarOptimization.lean) の `generateOptimal` が選んだ運指付きフレーズを [GuitarJson.lean](../GuitarJson.lean) で書き出す。外部ライブラリは不要。
 
 ```sh
 lake build guitar-json
-.lake/build/bin/guitar-json c11 11 > phrase.json
+.lake/build/bin/guitar-json c11 13 > phrase.json
+.lake/build/bin/guitar-json c11 13 --shift-only > previous.json
 ```
 
 ビルドと実行を分けると、ビルドログがファイルに混ざらない。第1引数は `cXY`。X は開始ボックス番号（1〜5）、Y は使用する3弦のうち最も細い弦の番号（1〜4）。例えば `c11` は B1〜B3、1〜3弦。第2引数は正の音数。長さは固定していない。全候補を列挙するため、長くすると時間とメモリの消費が急増し得る。
 
 成功時は終了コード 0 で、標準出力に UTF-8 の JSON オブジェクトを1件出す。解なしは 1、引数不正は 2。いずれの失敗時も説明は標準エラーに出し、標準出力は空になる。終了コード 0 のときだけ描画に進む。
 
+## 評価方法
+
+標準は移動と反復の合計を最小化する。末尾に `--shift-only` を付けると従来の移動コストだけで選ぶ。どちらも有効性の条件と列挙順は同じ。同点では先頭の解を選ぶ。
+
+v1 の `cost` は移動だけを表した。v2 で従来の数値を読むには `shiftCost` を使う。両モードとも出力は v2 で、音の配列と描画方法は v1 と共通。
+
 ## データの読み方
 
 | キー | 型 | 意味 |
 |---|---|---|
-| version | 整数 | 1。未知の版なら処理を止める |
+| version | 整数 | 2。未知の版なら処理を止める |
 | config | 文字列 | 入力した割り当て cXY |
 | length | 正の整数 | 音数。入力値および notes の要素数と一致する |
-| cost | 0以上の整数 | GuitarOptimization の fingeringCost。小さいほど良い |
+| mode | 文字列 | 標準は combined、移動のみなら shift-only |
+| cost | 0以上の整数 | combined では shiftCost + repetitionCost、shift-only では shiftCost |
+| shiftCost | 0以上の整数 | 同一弦を連続して弾く各区間の手の移動回数の二乗和。弦変更と同時に手が移れば別途1点 |
+| repetitionCost | 0以上の整数 | 同じ (string, fret) の出現ペアすべての反復点の合計 |
 | notes | 配列 | 左から演奏順。1要素が単音1つ。重複も保持する |
+
+反復点は出現した音順の差が1〜2なら3点、3〜4なら2点、5以上なら1点。間に別の弦が入っても数える。指やポジションは無視する。例えば2、4、8音目に同じ場所を使うと、差が2、6、4の3組で 3 + 1 + 2 = 6 点になる。
 
 各音の形式例（1音分の説明用）
 
@@ -47,4 +59,4 @@ Lean の完全性と最適性の証明は生成結果まで。JSON への変換�
 
 ## 出力テスト
 
-ビルド後にリポジトリのルートで `python3 tests/test_guitar_json.py` を実行する。c11 の11音について出力の音数・弦・運指・音程・コストを検査し、解なしと引数不正の終了コードも確認する。
+ビルド後にリポジトリのルートで `python3 tests/test_guitar_json.py` を実行する。c11 の11・13・15音について音数・弦・運指・音程・コスト内訳を検査し、13・15音で両モードを比較する。あわせて、解なしと引数不正の終了コードも確認する。
