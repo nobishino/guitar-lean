@@ -1,6 +1,16 @@
 # guitar-lean
 
-**[ペンタトニックスケールのBOXを跨いだフレーズ集](https://nobishino.github.io/guitar-lean/guitar-phrases-tab.pdf)**
+**[ペンタトニックスケールのBOXを跨いだフレーズ集](https://nobishino.github.io/guitar-lean/)**
+
+12キー × 5つの開始BOX × 4組の弦から、最適化した13音のフレーズを1つずつ練習できます。画面のボタンか、次のキーで切り替えます。
+
+| 操作 | キー |
+|---|---|
+| 高音弦側 / 低音弦側へ移動（1〜3弦から4〜6弦まで） | W / S または ↑ / ↓ |
+| 前 / 次のBOXへ移動（5種類を循環） | A / D または ← / → |
+| 半音下げる / 上げる（12キーを循環） | Q / E |
+
+表示中のURLを保存すると同じ譜面から再開できます。[Eの練習例](https://nobishino.github.io/guitar-lean/#e/c11) · [B♭版PDF（20譜）](https://nobishino.github.io/guitar-lean/guitar-phrases-tab.pdf)
 
 このフレーズ集がこのプロジェクトの成果物です。そして、このフレーズは実際にギターで弾いた時に練習しやすいような幾つかの「良い性質」を持つことを証明してあります。
 
@@ -566,7 +576,7 @@ gh run download "$run_id" --repo nobishino/guitar-lean --name guitar-phrases-13 
 
 ### バージョン付きの配布（GitHub Releases）
 
-`v*` タグを push すると、CI の検証と全20フレーズの生成が成功した後に、JSON一式を `guitar-phrases-13.zip`、TAB譜・指板図のSVG/PNG/全20ページ分のPDFを `guitar-phrases-tab.zip` として Release に公開します。PDF単体も `guitar-phrases-tab.pdf` として公開します。リリース成功後、GitHub Pagesにも同じPDFを公開します。初回は Settings → Pages → Build and deployment → Source を GitHub Actions に設定してください。どちらも既存の `guitar-phrases-13.zip` の互換性に影響しません。
+`v*` タグを push すると、CI の検証と全20フレーズの生成が成功した後に、JSON一式を `guitar-phrases-13.zip`、TAB譜・指板図のSVG/PNG/全20ページ分のPDFを `guitar-phrases-tab.zip` として Release に公開します。PDF単体も `guitar-phrases-tab.pdf` として公開します。main への push で GitHub Pages にビューアとB♭版PDFを公開します。B♭以外の11キーはキーごとに並列で通常の最適化を行い、生成器に変更がなければJSONのキャッシュを再利用します。全240枚のSVGが揃った場合だけ公開します。初回は Settings → Pages → Build and deployment → Source を GitHub Actions に設定してください。どちらも既存の `guitar-phrases-13.zip` の互換性に影響しません。
 
 ```sh
 git switch main
