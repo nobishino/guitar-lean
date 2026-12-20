@@ -446,6 +446,42 @@ open LeanGuitar.Fretboard
 
 `⟨.s1, 6⟩` は「1弦6フレット」の `Note` です。`#eval` は式の計算結果を表示します。両方とも MIDI の音高番号 70 なので、結果は `(70, 70)`。2弦を12フレットに変えたら、どちらの数字がどう変わるでしょう？
 
+## TAB譜・指板図を画像にする
+
+[JSON v3](docs/guitar-json.md) の string/fret/finger/position をそのまま使い、[tools/render_phrase.py](tools/render_phrase.py) が TAB譜・指板図を1枚のSVGとして決定論的に描画します。音列・運指・位置の再計算や修正は一切行いません。Lean の探索・評価・証明には触れません。
+
+```sh
+pip install -r tools/requirements.txt   # png/pdf変換に使う固定バージョンのcairosvgとpypdf
+python3 tools/render_phrase.py phrase.json                       # phrase.svg を同じ場所に出力
+python3 tools/render_phrase.py --root e phrase.json               # E版（ルートをEに変更）
+python3 tools/render_phrase.py --format svg,png,pdf generated-json --out-dir generated-tab  # ディレクトリ一括処理
+```
+
+- 第一引数はJSONファイル、またはJSONファイルを含むディレクトリ（複数指定可）。
+- `--root` は `bb`（既定値・B♭マイナーペンタトニック）と `e`（Eマイナーペンタトニック）に対応します。現行JSONにはキーやチューニングの情報がないため、CLIの既定値で補います。
+- `--format` に `png` や `pdf` を含めると、[cairosvg](https://cairosvg.org/) で変換します。版を [tools/requirements.txt](tools/requirements.txt) で固定しているので、同じ環境なら同じ入力から同じ出力が得られます。CJKフォント（例: `fonts-noto-cjk`）がない環境では文字が欠けて見えますが、SVG自体のテキストと座標は変わりません。
+- JSONが [docs/guitar-json.md](docs/guitar-json.md) の仕様（version、config、length、notes の形・値・遷移規則）を満たさない場合は、標準エラーに理由を出して非ゼロ終了します。[tests/test_guitar_json.py](tests/test_guitar_json.py) の検査規則を再利用しています。
+
+### 表示仕様（固定・一元管理）
+
+- 横長の白背景。上半分がTAB、下半分が指板図。文字・線は濃紺、スケール音は緑系の配色です。余白・線幅・文字サイズ・色は [tools/render_phrase.py](tools/render_phrase.py) 冒頭の定数にまとめているので、見た目を変える場合はそこだけを直します。
+- TABは上から1〜6弦。全音を等間隔の列に並べ、各列はその音が鳴る弦の線上にフレット数字を1つだけ置きます。列の上段に音名とオクターブ、下に運指（人／薬・小／開放）と基準位置を別の段で表示します。前の音から基準位置が変わった列は運指・位置を濃い緑背景、そうでなければ薄い緑背景にします。ルートの数字は緑の円で囲みます。JSONにない拍子・音価・休符は推測しません。
+- 指板図は全6弦、0〜15Fを最低範囲とし、使用フレットが15を超えるときはその分だけ自動で広げます。0Fはナットの左側に置き、各フレット数字はセルの中央です。スケールの全構成音には使用・未使用を問わず緑の点を打ち、フレーズで実際に弾いた弦・フレットは点を濃紺のフレット数字に置き換えます（同じ場所を繰り返し弾いても数字は1つだけ）。全ルートは使用・未使用にかかわらず円で囲み、使用ルートは数字＋円、未使用ルートは点＋円で示します。演奏順の番号は指板図に書きません。
+
+実際に `tools/render_phrase.py` が生成したSVGをコミットしたものが下の2枚です。数字の重なりや欠けがないことを目視で確認できます。
+
+![B♭マイナーペンタトニックc11の11音。TABと指板図、ルートの円](docs/figures/tab-sample/bb_c11_11.svg)
+
+![Eマイナーペンタトニックc11の19音。開放弦・2桁フレット・15F超・反復位置を含む](docs/figures/tab-sample/e_c11_openstring_19.svg)
+
+### 出力テスト
+
+```sh
+python3 tests/test_render_phrase.py
+```
+
+[tests/test_render_phrase.py](tests/test_render_phrase.py) は、生成したSVGの実際の文字と座標を読み直し、全notesのstring/fret/finger/positionをTAB・指板図の両方から復元して元のJSONと照合します。開放弦、2桁フレット、同一押弦位置の反復、15F超、B♭/Eの両ルートを含むフィクスチャ（[tests/fixtures/phrases](tests/fixtures/phrases)）で検査し、不正な入力を拒否することも確認します。CIでは全20件の生成済みJSONに対してこのCLIを実行し、SVG/PNG/全20ページ分のPDFを `guitar-phrases-tab` Artifactとして保存します。
+
 ## 探索アルゴリズムの詳細
 
 [フレーズ探索アルゴリズムの解説](docs/search-algorithm.md) では、探索木・深さ優先探索・枝刈り・再帰・最適解の選択を図で説明しています。完全性の証明との関係や計算量、今後の高速化についても扱います。
@@ -496,7 +532,7 @@ flowchart TD
 
 ### 他のプロジェクトから生成済みJSONを取得する
 
-CIは検証成功後、JSON v3形式で全20通りの13音の最適フレーズ（標準の combined 評価）を生成し、Actions Artifact `guitar-phrases-13` として保存します。ファイル名は `c11.json` から `c54.json` までの各有効な割り当てです。保持期間は90日です。
+CIは検証成功後、JSON v3形式で全20通りの13音の最適フレーズ（標準の combined 評価）を生成し、Actions Artifact `guitar-phrases-13` として保存します。ファイル名は `c11.json` から `c54.json` までの各有効な割り当てです。あわせて、それぞれのTAB譜・指板図のSVG/PNGと全20ページ分のPDFを `guitar-phrases-tab` Artifactとして保存します。保持期間はどちらも90日です。
 
 GitHub CLIで、mainの成功したCI実行を選んで取得できます。
 
@@ -509,7 +545,7 @@ gh run download "$run_id" --repo nobishino/guitar-lean --name guitar-phrases-13 
 
 ### バージョン付きの配布（GitHub Releases）
 
-`v*` タグを push すると、CI の検証と全20フレーズの生成が成功した後に、JSON一式を `guitar-phrases-13.zip` として Release に公開します。
+`v*` タグを push すると、CI の検証と全20フレーズの生成が成功した後に、JSON一式を `guitar-phrases-13.zip`、TAB譜・指板図のSVG/PNG/全20ページ分のPDFを `guitar-phrases-tab.zip` として Release に公開します。どちらも既存の `guitar-phrases-13.zip` の互換性に影響しません。
 
 ```sh
 git switch main
@@ -535,6 +571,7 @@ for file in LeanGuitar/*.lean LeanGuitar.lean GuitarJson.lean; do
   lake env lean -DwarningAsError=true "$file" || exit 1
 done
 python3 tests/test_guitar_json.py
+python3 tests/test_render_phrase.py
 ```
 
 ## 由来
