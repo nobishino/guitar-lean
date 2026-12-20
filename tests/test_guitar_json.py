@@ -37,7 +37,7 @@ def validate(data, config, length, pc=10):
         assert all(type(n[k]) is int for k in ("string", "fret", "position"))
         assert n["fret"] >= 0 and n["position"] > 0
         if n["finger"] == "openString":
-            assert n["fret"] == 0 and n["position"] <= 19
+            assert n["fret"] == 0 and n["position"] == 1
             continue
         assert n["fret"] - n["position"] in {"index": (0,), "pinky": (2, 3)}[n["finger"]]
     pitches = [[0, 64, 59, 55, 50, 45, 40][n["string"]] + n["fret"] for n in notes]
@@ -93,6 +93,10 @@ def main():
     run("c11", 11, 2, "--example")
     run("c11", 13, 2, "--example", "--shift-only")
     run("c11", 1, 1, "--root", "e")
+    # 具体例の参照だけでなく、開放弦を含む通常の最適化を最後まで実行する。
+    e = run("c11", 13, 0, "--root", "e")
+    check_placement(e, 4)
+    assert any(n["finger"] == "openString" for n in e["notes"])
     run("c11", 11, 0, "--root", "b")
     assert run("c11", 11, 0, "--root", "bb") == run("c11", 11, 0)
     for root in KEYS:

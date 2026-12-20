@@ -21,26 +21,31 @@ theorem square_increment (n : Nat) :
   simp [shiftIncrement, Nat.add_mul, Nat.mul_add]
   omega
 
-/-- 小指から人差し指への伸縮は移動として数えない。 -/
-def chargedShift (a b : FingeredNote) : Bool :=
-  decide (a.hand ≠ b.hand ∧ ¬ (a.finger = .pinky ∧ b.finger = .index))
+/-- 押弦間の移動。小指から人差し指への伸縮免除は直接の遷移に限る。 -/
+def chargedShift (a b : FingeredNote) (viaOpen : Bool := false) : Bool :=
+  decide (a.hand ≠ b.hand ∧ (viaOpen = true ∨ ¬ (a.finger = .pinky ∧ b.finger = .index)))
 
-/-- n は現在の同一弦区間での移動回数。
-    弦が変わればリセットし、その遷移自体の位置移動は基本コスト1。
-    開放弦を挟んでも同じ弦なら区間は継続する。 -/
-def costFrom (a : FingeredNote) (n : Nat) : List FingeredNote → Nat
+/-- a は直前の押弦、n はその弦の区間内の移動回数。
+    開放弦の位置は読まず、別の弦を経由した事実は元の弦に戻っても残す。 -/
+private def costFrom (a : FingeredNote) (n : Nat) (viaOpen crossed : Bool) :
+    List FingeredNote → Nat
   | [] => 0
   | b :: rest =>
-    if a.note.guitarString = b.note.guitarString then
-      if chargedShift a b then shiftIncrement n + costFrom b (n+1) rest
-      else costFrom b n rest
-    else
-      (if chargedShift a b then 1 else 0) + costFrom b 0 rest
+    let changedString := crossed || decide (a.note.guitarString ≠ b.note.guitarString)
+    if b.finger = .openString then
+      costFrom a n true changedString rest
+    else if changedString then
+      (if chargedShift a b viaOpen then 1 else 0) + costFrom b 0 false false rest
+    else if chargedShift a b viaOpen then
+      shiftIncrement n + costFrom b (n+1) false false rest
+    else costFrom b n false false rest
 
-/-- 移動コスト。弦を替えると区間内の移動回数をリセットする。 -/
+/-- 最初の押弦までの開放弦と最後の押弦以降の開放弦には移動点を付けない。 -/
 def shiftCost : List FingeredNote → Nat
   | [] => 0
-  | a :: rest => costFrom a 0 rest
+  | a :: rest =>
+    if a.finger = .openString then shiftCost rest
+    else costFrom a 0 false false rest
 
 /-- 同じ移動回数なら、区間を分けた方がコストは増えない。 -/
 theorem split_cost (a b : Nat) :
@@ -150,7 +155,7 @@ theorem generateOptimal_minimal (key : Key) (cost : Cost) (c : Config) (length :
 
 /-! ## 完全性
 B♭の20割り当てには開放弦がない。以下の完全性証明ではこの事実に依存せず、
-開放弦では手の位置から列挙時の添字を復元する。
+開放弦では仕様の一意な表現を使う。
 -/
 theorem allowed_nonzero (c : Config) :
     (allowed bFlat c).all (fun n => decide (n.fret ≠ 0)) = true := by
@@ -177,12 +182,9 @@ theorem states_complete (key : Key) (c : Config) (f : FingeredNote)
       simp [he]
   | openString =>
     simp [FitsHand] at hf
-    apply List.mem_append.mpr
-    right
-    apply List.mem_map.mpr
-    refine ⟨pos - 1, List.mem_range.mpr (by omega), ?_⟩
-    have he : pos - 1 + 1 = pos := by omega
-    simp [he]
+    have he : pos = 1 := by omega
+    subst pos
+    simp
 
 /-- 探索の局所条件を残りの音列に対して再帰的に表す。 -/
 def LocalPath (key : Key) (acc : List FingeredNote) : List FingeredNote → Prop
@@ -302,5 +304,19 @@ example : shiftCost [regressionNote .s2 9 .index 9,
 
 example : repetitionCost [regressionNote .s2 9 .index 9,
     regressionNote .s2 11 .index 11, regressionNote .s2 9 .index 9] = 3 := by decide
+
+-- 開放弦を挟む移動と、弦を替えた場合の区間の区切り。
+private def openFirst := regressionNote .s1 0 .openString 1
+private def indexAt (pos : Nat) := regressionNote .s1 pos .index pos
+
+example : shiftCost [openFirst, openFirst] = 0 := by decide
+example : shiftCost [openFirst, indexAt 3, openFirst, indexAt 3, openFirst] = 0 := by decide
+example : shiftCost [indexAt 3, openFirst, openFirst, indexAt 5] = 1 := by decide
+example : shiftCost [indexAt 5, indexAt 3, openFirst, indexAt 2] = 4 := by decide
+example : shiftCost [indexAt 5, indexAt 3, regressionNote .s2 0 .openString 1,
+    indexAt 2, indexAt 4] = 3 := by decide
+example : shiftCost [regressionNote .s1 3 .pinky 1, openFirst, indexAt 3] = 1 := by decide
+example : repetitionCost [openFirst, indexAt 3, openFirst] = 3 := by decide
+example : ¬ FitsHand (regressionNote .s1 0 .openString 2) := by decide
 
 end LeanGuitar.Optimization
