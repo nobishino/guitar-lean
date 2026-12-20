@@ -1,0 +1,97 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1240" height="592" viewBox="0 0 1240 592" font-family="Noto Sans CJK JP, Hiragino Sans, Meiryo, sans-serif" text-anchor="middle">
+<title>B♭マイナーペンタトニックの3ボックスとTABの音順</title>
+<rect width="1240" height="592" fill="white"/>
+<text x="48" y="52" font-weight="700" font-size="30" fill="#162945" text-anchor="start">3つのボックスと11音の通り道</text>
+<text x="1190" y="52" font-weight="700" font-size="22" fill="#00796e" text-anchor="end">B♭ マイナーペンタトニック</text>
+<path d="M48 78L1192 78" stroke="#162945" stroke-width="2"/>
+<polygon points="186,143 186,174 186,236 186,298 186,360 186,422 186,484 186,515 540,515 540,484 422,422 422,360 422,298 540,236 540,174 540,143" fill="#d9f3eb"/>
+<text x="363" y="126" font-weight="700" font-size="27" fill="#00796e" text-anchor="middle">B1</text>
+<polygon points="540,143 540,174 540,236 422,298 422,360 422,422 540,484 540,515 776,515 776,484 776,422 776,360 658,298 776,236 776,174 776,143" fill="#e1e9fc"/>
+<text x="658" y="126" font-weight="700" font-size="27" fill="#3455a2" text-anchor="middle">B2</text>
+<polygon points="776,143 776,174 776,236 658,298 776,360 776,422 776,484 776,515 1012,515 1012,484 1012,422 1012,360 1012,298 1130,236 1012,174 1012,143" fill="#ffead7"/>
+<text x="894" y="126" font-weight="700" font-size="27" fill="#b04423" text-anchor="middle">B3</text>
+<path d="M127 143L127 515" stroke="#a5b3c0" stroke-width="1.5"/>
+<text x="186" y="559" font-weight="700" font-size="22" fill="#162945" text-anchor="middle">6F</text>
+<path d="M245 143L245 515" stroke="#a5b3c0" stroke-width="1.5"/>
+<text x="304" y="559" font-weight="700" font-size="22" fill="#162945" text-anchor="middle">7F</text>
+<path d="M363 143L363 515" stroke="#a5b3c0" stroke-width="1.5"/>
+<text x="422" y="559" font-weight="700" font-size="22" fill="#162945" text-anchor="middle">8F</text>
+<path d="M481 143L481 515" stroke="#a5b3c0" stroke-width="1.5"/>
+<text x="540" y="559" font-weight="700" font-size="22" fill="#162945" text-anchor="middle">9F</text>
+<path d="M599 143L599 515" stroke="#a5b3c0" stroke-width="1.5"/>
+<text x="658" y="559" font-weight="700" font-size="22" fill="#162945" text-anchor="middle">10F</text>
+<path d="M717 143L717 515" stroke="#a5b3c0" stroke-width="1.5"/>
+<text x="776" y="559" font-weight="700" font-size="22" fill="#162945" text-anchor="middle">11F</text>
+<path d="M835 143L835 515" stroke="#a5b3c0" stroke-width="1.5"/>
+<text x="894" y="559" font-weight="700" font-size="22" fill="#162945" text-anchor="middle">12F</text>
+<path d="M953 143L953 515" stroke="#a5b3c0" stroke-width="1.5"/>
+<text x="1012" y="559" font-weight="700" font-size="22" fill="#162945" text-anchor="middle">13F</text>
+<path d="M1071 143L1071 515" stroke="#a5b3c0" stroke-width="1.5"/>
+<text x="1130" y="559" font-weight="700" font-size="22" fill="#162945" text-anchor="middle">14F</text>
+<path d="M1189 143L1189 515" stroke="#a5b3c0" stroke-width="1.5"/>
+<path d="M127 174L1189 174" stroke="#61748a" stroke-width="1.5"/>
+<text x="71" y="182" font-weight="700" font-size="22" fill="#162945" text-anchor="middle">1弦</text>
+<path d="M186 174L540 174" stroke="#00796e" stroke-width="8"/>
+<path d="M540 174L776 174" stroke="#3455a2" stroke-width="8"/>
+<path d="M776 174L1012 174" stroke="#b04423" stroke-width="8"/>
+<path d="M127 236L1189 236" stroke="#61748a" stroke-width="1.85"/>
+<text x="71" y="244" font-weight="700" font-size="22" fill="#162945" text-anchor="middle">2弦</text>
+<path d="M186 236L540 236" stroke="#00796e" stroke-width="8"/>
+<path d="M540 236L776 236" stroke="#3455a2" stroke-width="8"/>
+<path d="M776 236L1130 236" stroke="#b04423" stroke-width="8"/>
+<path d="M127 298L1189 298" stroke="#61748a" stroke-width="2.2"/>
+<text x="71" y="306" font-weight="700" font-size="22" fill="#162945" text-anchor="middle">3弦</text>
+<path d="M186 298L422 298" stroke="#00796e" stroke-width="8"/>
+<path d="M422 298L658 298" stroke="#3455a2" stroke-width="8"/>
+<path d="M658 298L1012 298" stroke="#b04423" stroke-width="8"/>
+<path d="M127 360L1189 360" stroke="#61748a" stroke-width="2.55"/>
+<text x="71" y="368" font-weight="700" font-size="22" fill="#162945" text-anchor="middle">4弦</text>
+<path d="M186 360L422 360" stroke="#00796e" stroke-width="8"/>
+<path d="M422 360L776 360" stroke="#3455a2" stroke-width="8"/>
+<path d="M776 360L1012 360" stroke="#b04423" stroke-width="8"/>
+<path d="M127 422L1189 422" stroke="#61748a" stroke-width="2.9"/>
+<text x="71" y="430" font-weight="700" font-size="22" fill="#162945" text-anchor="middle">5弦</text>
+<path d="M186 422L422 422" stroke="#00796e" stroke-width="8"/>
+<path d="M422 422L776 422" stroke="#3455a2" stroke-width="8"/>
+<path d="M776 422L1012 422" stroke="#b04423" stroke-width="8"/>
+<path d="M127 484L1189 484" stroke="#61748a" stroke-width="3.25"/>
+<text x="71" y="492" font-weight="700" font-size="22" fill="#162945" text-anchor="middle">6弦</text>
+<path d="M186 484L540 484" stroke="#00796e" stroke-width="8"/>
+<path d="M540 484L776 484" stroke="#3455a2" stroke-width="8"/>
+<path d="M776 484L1012 484" stroke="#b04423" stroke-width="8"/>
+<polyline points="186,174 186,236 186,298 186,360 186,422 186,484" stroke="#46586e" stroke-dasharray="5 5" stroke-width="2" fill="none"/>
+<polyline points="540,174 540,236 422,298 422,360 422,422 540,484" stroke="#46586e" stroke-dasharray="5 5" stroke-width="2" fill="none"/>
+<polyline points="776,174 776,236 658,298 776,360 776,422 776,484" stroke="#46586e" stroke-dasharray="5 5" stroke-width="2" fill="none"/>
+<polyline points="1012,174 1130,236 1012,298 1012,360 1012,422 1012,484" stroke="#46586e" stroke-dasharray="5 5" stroke-width="2" fill="none"/>
+<rect x="162" y="152" width="48" height="44" rx="22" fill="#162945" stroke="white" stroke-width="3"/>
+<text x="186" y="182" font-weight="700" font-size="23" fill="white" text-anchor="middle">1</text>
+<rect x="502" y="152" width="76" height="44" rx="22" fill="#162945" stroke="white" stroke-width="3"/>
+<text x="540" y="182" font-weight="700" font-size="23" fill="white" text-anchor="middle">2·4</text>
+<rect x="752" y="152" width="48" height="44" rx="22" fill="#162945" stroke="white" stroke-width="3"/>
+<text x="776" y="182" font-weight="700" font-size="23" fill="white" text-anchor="middle">3</text>
+<circle cx="1012" cy="174" r="11" fill="white" stroke="#162945" stroke-width="3"/>
+<circle cx="186" cy="236" r="11" fill="white" stroke="#162945" stroke-width="3"/>
+<rect x="516" y="214" width="48" height="44" rx="22" fill="#162945" stroke="white" stroke-width="3"/>
+<text x="540" y="244" font-weight="700" font-size="23" fill="white" text-anchor="middle">6</text>
+<rect x="722" y="214" width="108" height="44" rx="22" fill="#162945" stroke="white" stroke-width="3"/>
+<text x="776" y="244" font-weight="700" font-size="23" fill="white" text-anchor="middle">5·7·9·11</text>
+<rect x="1106" y="214" width="48" height="44" rx="22" fill="#162945" stroke="white" stroke-width="3"/>
+<text x="1130" y="244" font-weight="700" font-size="23" fill="white" text-anchor="middle">8</text>
+<circle cx="186" cy="298" r="11" fill="white" stroke="#162945" stroke-width="3"/>
+<circle cx="422" cy="298" r="11" fill="white" stroke="#162945" stroke-width="3"/>
+<circle cx="658" cy="298" r="11" fill="white" stroke="#162945" stroke-width="3"/>
+<rect x="988" y="276" width="48" height="44" rx="22" fill="#162945" stroke="white" stroke-width="3"/>
+<text x="1012" y="306" font-weight="700" font-size="23" fill="white" text-anchor="middle">10</text>
+<circle cx="186" cy="360" r="11" fill="white" stroke="#162945" stroke-width="3"/>
+<circle cx="422" cy="360" r="11" fill="white" stroke="#162945" stroke-width="3"/>
+<circle cx="776" cy="360" r="11" fill="white" stroke="#162945" stroke-width="3"/>
+<circle cx="1012" cy="360" r="11" fill="white" stroke="#162945" stroke-width="3"/>
+<circle cx="186" cy="422" r="11" fill="white" stroke="#162945" stroke-width="3"/>
+<circle cx="422" cy="422" r="11" fill="white" stroke="#162945" stroke-width="3"/>
+<circle cx="776" cy="422" r="11" fill="white" stroke="#162945" stroke-width="3"/>
+<circle cx="1012" cy="422" r="11" fill="white" stroke="#162945" stroke-width="3"/>
+<circle cx="186" cy="484" r="11" fill="white" stroke="#162945" stroke-width="3"/>
+<circle cx="540" cy="484" r="11" fill="white" stroke="#162945" stroke-width="3"/>
+<circle cx="776" cy="484" r="11" fill="white" stroke="#162945" stroke-width="3"/>
+<circle cx="1012" cy="484" r="11" fill="white" stroke="#162945" stroke-width="3"/>
+</svg>
