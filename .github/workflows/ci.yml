@@ -99,4 +99,4 @@ jobs:
           GH_REPO: ${{ github.repository }}
           TAG: ${{ github.ref_name }}
         run: |
-          gh release create "$TAG" guitar-phrases-13.zip guitar-phrases-tab.zip --verify-tag --generate-notes
+          gh release create "$TAG" guitar-phrases-13.zip guitar-phrases-tab.zip generated-tab/guitar-phrases-tab.pdf --verify-tag --generate-notes
