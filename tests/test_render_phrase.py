@@ -67,6 +67,23 @@ def test_tab_round_trip_e_open_string():
     assert recovered == [(n["string"], n["fret"]) for n in data["notes"]]
 
 
+def test_all_minor_pentatonic_keys():
+    keys = "c cs d eb e f fs g gs a bb b".split()
+    assert set(rp.ROOTS) == set(keys)
+    for pc, key in enumerate(keys):
+        data = load("bb_c11_11.json")
+        for n in data["notes"]:
+            n["fret"] += (pc - 10) % 12
+            n["position"] += (pc - 10) % 12
+        svg = rp.render_svg(data, key, key)
+        assert rp.ROOTS[key]["pc"] == pc
+        assert set(rp.ROOTS[key]["names"]) == {(pc + i) % 12 for i in (0, 3, 5, 7, 10)}
+        assert rp.ROOTS[key]["label"] in svg
+        assert recover_tab_notes(svg) == [(n["string"], n["fret"]) for n in data["notes"]]
+        assert sum(r == 22 for _, _, r, _ in circles(svg)) == sum(
+            (rp.TUNING[n["string"]] + n["fret"]) % 12 == pc for n in data["notes"])
+
+
 def test_tab_root_circles_match_pitch_class():
     for name, root in (("bb_c11_11.json", "bb"), ("e_c11_openstring_19.json", "e")):
         data = load(name)
