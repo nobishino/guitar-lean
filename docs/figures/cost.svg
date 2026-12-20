@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1040" height="230" viewBox="0 0 1040 230" font-family="Noto Sans CJK JP, Hiragino Sans, Meiryo, sans-serif" text-anchor="middle">
+<rect width="1040" height="230" rx="16" fill="#fff"/>
+<text x="105" y="64" fill="#162945" font-size="23" font-weight="bold">1回ずつ</text>
+<rect x="215" y="28" width="277" height="58" rx="10" fill="#f0f4fa"/>
+<text x="353" y="66" fill="#162945" font-size="24" font-weight="bold">1 回 → 1 点</text>
+<rect x="516" y="28" width="277" height="58" rx="10" fill="#f0f4fa"/>
+<text x="654" y="66" fill="#162945" font-size="24" font-weight="bold">1 回 → 1 点</text>
+<text x="502" y="66" fill="#162945" font-size="23" font-weight="bold">+</text>
+<text x="906" y="66" fill="#00796e" font-size="26" font-weight="bold">合計 2 点</text>
+<text x="105" y="154" fill="#162945" font-size="23" font-weight="bold">2回集中</text>
+<rect x="215" y="118" width="277" height="58" rx="10" fill="#f0f4fa"/>
+<text x="353" y="156" fill="#162945" font-size="24" font-weight="bold">2 回 → 4 点</text>
+<rect x="516" y="118" width="277" height="58" rx="10" fill="#f0f4fa"/>
+<text x="654" y="156" fill="#162945" font-size="24" font-weight="bold">0 回 → 0 点</text>
+<text x="502" y="156" fill="#162945" font-size="23" font-weight="bold">+</text>
+<text x="906" y="156" fill="#b04423" font-size="26" font-weight="bold">合計 4 点</text>
+</svg>
