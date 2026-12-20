@@ -43,6 +43,33 @@ jobs:
           path: generated-json/*.json
           if-no-files-found: error
           retention-days: 90
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install SVG/PNG/PDF renderer dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y fonts-noto-cjk
+          pip install -r tools/requirements.txt
+      - name: Test TAB/指板図 renderer
+        run: python3 tests/test_render_phrase.py
+      - name: Render TAB/指板図 for all generated phrases
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p generated-tab
+          python3 tools/render_phrase.py generated-json --root bb --out-dir generated-tab --format svg,png,pdf
+          python3 tools/merge_pdfs.py --out generated-tab/guitar-phrases-tab.pdf generated-tab/c*.pdf
+      - name: Upload generated TAB/指板図
+        uses: actions/upload-artifact@v4
+        with:
+          name: guitar-phrases-tab
+          path: |
+            generated-tab/*.svg
+            generated-tab/*.png
+            generated-tab/guitar-phrases-tab.pdf
+          if-no-files-found: error
+          retention-days: 90
   release:
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
     needs: verify
@@ -54,14 +81,22 @@ jobs:
         with:
           name: guitar-phrases-13
           path: generated-json
+      - uses: actions/download-artifact@v4
+        with:
+          name: guitar-phrases-tab
+          path: generated-tab
       - name: Package JSON
         run: |
           cd generated-json
           zip ../guitar-phrases-13.zip *.json
+      - name: Package TAB/指板図
+        run: |
+          cd generated-tab
+          zip ../guitar-phrases-tab.zip *.svg *.png guitar-phrases-tab.pdf
       - name: Publish release
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           TAG: ${{ github.ref_name }}
         run: |
-          gh release create "$TAG" guitar-phrases-13.zip --verify-tag --generate-notes
+          gh release create "$TAG" guitar-phrases-13.zip guitar-phrases-tab.zip --verify-tag --generate-notes
