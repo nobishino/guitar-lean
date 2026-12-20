@@ -102,8 +102,10 @@ jobs:
           gh release create "$TAG" guitar-phrases-13.zip guitar-phrases-tab.zip generated-tab/guitar-phrases-tab.pdf --verify-tag --generate-notes
 
   publish-pages:
-    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
-    needs: release
+    # Deploy from main: the github-pages environment may reject tag refs before a runner starts.
+    # The verified PDF is already available as an artifact on every main push.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: verify
     runs-on: ubuntu-latest
     permissions:
       contents: read
