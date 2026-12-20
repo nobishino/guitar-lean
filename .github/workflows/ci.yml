@@ -1,0 +1,24 @@
+name: Lean and JSON
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: leanprover/lean-action@v1
+        with:
+          build: "true"
+      - name: Check Lean warnings
+        run: |
+          for file in LeanGuitar/*.lean LeanGuitar.lean GuitarJson.lean; do
+            lake env lean -DwarningAsError=true "$file" || exit 1
+          done
+      - name: Test JSON output
+        run: python3 tests/test_guitar_json.py
