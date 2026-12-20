@@ -40,8 +40,9 @@ NAME_ROW_Y = 118
 TAB_BOTTOM = STRING_TOP + 5 * STRING_ROW_H + 26
 
 NECK_TOP = TAB_BOTTOM + 48
-NECK_LABEL_Y = NECK_TOP + 26
-NECK_STRING_TOP = NECK_TOP + 55
+NECK_STRING_TOP = NECK_TOP + 38
+FRET_COLOR = "#97acb9"
+SCALE_DOT_R = 8
 NECK_ROW_H = 46
 NUT_W = 64
 FRET_W = 66
@@ -213,33 +214,33 @@ def render_neck(notes, root_key: str, width: int, top: int) -> tuple[list[str], 
     for n in notes:
         played[(n["string"], n["fret"])] = n["fret"]
 
+    grid_width = NUT_W + fret_max * FRET_W
+    width = max(width, grid_width + 2 * MARGIN_X)
+    left = (width - grid_width) / 2
+    nut_x = left + NUT_W
+
     def col_x(f: int) -> float:
         if f == 0:
-            return MARGIN_X + NUT_W / 2
-        return MARGIN_X + NUT_W + (f - 1) * FRET_W + FRET_W / 2
-
-    neck_width = col_x(fret_max) + FRET_W / 2 + MARGIN_X
-    width = max(width, neck_width)
+            return left + NUT_W / 2
+        return nut_x + (f - 0.5) * FRET_W
 
     elems = []
-    elems.append(f'<text x="{MARGIN_X}" y="{top - 10}" font-size="22" fill="{NAVY}" '
+    elems.append(f'<text x="{left}" y="{top - 10}" font-size="22" fill="{NAVY}" '
                  f'font-weight="700" text-anchor="start">指板図</text>')
-    elems.append(f'<text x="{col_x(0):.1f}" y="{NECK_LABEL_Y - NECK_TOP + top}" font-size="16" '
-                 f'fill="{NAVY}" font-weight="700" text-anchor="middle">0F</text>')
-    for f in range(1, fret_max + 1):
-        elems.append(f'<text x="{col_x(f):.1f}" y="{NECK_LABEL_Y - NECK_TOP + top}" font-size="16" '
-                     f'fill="{NAVY}" font-weight="700" text-anchor="middle">{f}F</text>')
-
-    nut_x = MARGIN_X + NUT_W
     string_top = NECK_STRING_TOP - NECK_TOP + top
     elems.append(f'<rect x="{nut_x - 2}" y="{string_top - 14}" width="4" '
                  f'height="{5 * NECK_ROW_H + 28}" fill="{NAVY}"/>')
 
+    for f in range(1, fret_max + 1):
+        x = nut_x + f * FRET_W
+        elems.append(f'<line x1="{x}" y1="{string_top}" x2="{x}" y2="{string_top + 5 * NECK_ROW_H}" '
+                     f'stroke="{FRET_COLOR}" stroke-width="1.3"/>')
+
     for s in range(1, 7):
         y = string_top + (s - 1) * NECK_ROW_H
-        elems.append(f'<text x="{MARGIN_X - 18}" y="{y + 6}" font-size="16" fill="{NAVY}" '
+        elems.append(f'<text x="{left - 18}" y="{y + 6}" font-size="16" fill="{NAVY}" '
                      f'font-weight="700" text-anchor="end">{s}弦</text>')
-        elems.append(f'<rect x="{MARGIN_X}" y="{y}" width="{neck_width - 2 * MARGIN_X}" '
+        elems.append(f'<rect x="{left}" y="{y}" width="{grid_width}" '
                      f'height="1.3" fill="{NAVY_LIGHT}"/>')
         for f in range(0, fret_max + 1):
             pitch = TUNING[s] + f
@@ -254,7 +255,7 @@ def render_neck(notes, root_key: str, width: int, top: int) -> tuple[list[str], 
                 elems.append(f'<text x="{cx:.1f}" y="{y + 7}" font-size="17" fill="{NAVY}" '
                              f'font-weight="700" text-anchor="middle">{f}</text>')
             else:
-                elems.append(f'<circle cx="{cx:.1f}" cy="{y}" r="6" fill="{GREEN_DARK}"/>')
+                elems.append(f'<circle cx="{cx:.1f}" cy="{y}" r="{SCALE_DOT_R}" fill="{GREEN_DARK}"/>')
             # 数字の白背景が円周を隠さないように、円を最後に描く。
             if is_root:
                 elems.append(f'<circle cx="{cx:.1f}" cy="{y}" r="16" fill="none" '

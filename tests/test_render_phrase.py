@@ -86,12 +86,14 @@ def test_neck_covers_all_scale_tones_and_extends_beyond_15f():
     assert fret_max > 15  # このフィクスチャは15F超を含む
 
     played = {(n["string"], n["fret"]) for n in data["notes"]}
-    elements = list(ET.fromstring(svg))
+    doc = ET.fromstring(svg)
+    left = (float(doc.get("width")) - rp.NUT_W - fret_max * rp.FRET_W) / 2
+    elements = list(doc)
     dots, rings, digits = {}, {}, {}
     for i, el in enumerate(elements):
-        if el.tag.endswith("}circle") and el.get("r") in ("6", "16"):
+        if el.tag.endswith("}circle") and el.get("r") in ("8", "16"):
             xy = float(el.get("cx")), float(el.get("cy"))
-            target = dots if el.get("r") == "6" else rings
+            target = dots if el.get("r") == "8" else rings
             assert xy not in target
             target[xy] = i
         elif el.tag.endswith("}text") and el.text.isdigit() and float(el.get("y")) >= rp.NECK_STRING_TOP:
@@ -102,7 +104,7 @@ def test_neck_covers_all_scale_tones_and_extends_beyond_15f():
     for s in range(1, 7):
         y = rp.NECK_STRING_TOP + (s - 1) * rp.NECK_ROW_H
         for f in range(fret_max + 1):
-            x = rp.MARGIN_X + (rp.NUT_W + (f - 0.5) * rp.FRET_W if f else rp.NUT_W / 2)
+            x = left + (rp.NUT_W + (f - 0.5) * rp.FRET_W if f else rp.NUT_W / 2)
             xy = x, y
             pc = (rp.TUNING[s] + f) % 12
             used = (s, f) in played
@@ -113,6 +115,23 @@ def test_neck_covers_all_scale_tones_and_extends_beyond_15f():
             assert (xy in rings) == (pc == rp.ROOTS[root]["pc"])
             if xy in rings:
                 assert rings[xy] > (digits[xy][1] if used else dots[xy])
+
+
+def test_centered_fret_grid():
+    for name, root in (("bb_c11_11.json", "bb"), ("e_c11_openstring_19.json", "e")):
+        svg = svg_for(name, root)
+        assert not any(re.fullmatch(r"[0-9]+F", t) for _, _, t in texts(svg))
+        doc = ET.fromstring(svg)
+        width = float(doc.get("width"))
+        count = max(15, max(n["fret"] for n in load(name)["notes"]))
+        left = (width - count * rp.FRET_W - rp.NUT_W) / 2
+        assert (left, rp.NECK_TOP - 10, "指板図") in texts(svg)
+        frets = doc.findall("{*}line")
+        assert len(frets) == count
+        for f, line in enumerate(frets, 1):
+            assert float(line.get("x1")) == float(line.get("x2")) == left + rp.NUT_W + f * rp.FRET_W
+            assert float(line.get("y1")) == rp.NECK_STRING_TOP
+            assert float(line.get("y2")) == rp.NECK_STRING_TOP + 5 * rp.NECK_ROW_H
 
 
 def test_duplicate_positions_collapse_to_single_neck_digit():
