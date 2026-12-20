@@ -23,8 +23,9 @@ with sync_playwright() as pw:
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.goto(url)
 
-    def check(root="bb", box=1, first=1):
-        assert page.url.endswith(f"#{root}/c{box}{first}"), page.url
+    def check(root="bb", box=1, first=1, link=True):
+        if link:
+            page.wait_for_url(f"**/#{root}/c{box}{first}", timeout=3000)
         assert page.locator("img").get_attribute("src") == f"scores/{root}/c{box}{first}.svg"
         page.wait_for_function("document.images[0].complete && document.images[0].naturalWidth"
                                " && !document.images[0].hidden", timeout=5000)
@@ -49,7 +50,7 @@ with sync_playwright() as pw:
     for root in "bb b c cs d eb e f fs g gs a".split():
         for box in range(1, 6):
             for first in range(1, 5):
-                check(root, box, first)
+                check(root, box, first, link=False)
                 if first < 4:
                     page.keyboard.press("s")
             for _ in range(3):

@@ -8,6 +8,21 @@ const byId = id => document.getElementById(id);
 const score = byId("score");
 let tonic, box, first;
 
+// キーを押し続けても履歴APIの呼び出し制限に達しないよう、URLだけを間引く。
+let pending;
+let lastWrite = -Infinity;
+function saveLink(hash) {
+  clearTimeout(pending);
+  if (location.hash === hash) return;
+  const write = () => {
+    history.replaceState(null, "", hash);
+    lastWrite = performance.now();
+  };
+  const delay = 400 - (performance.now() - lastWrite);
+  if (delay > 0) pending = setTimeout(write, delay);
+  else write();
+}
+
 function render() {
   const root = roots[tonic];
   const config = "c" + box + first;
@@ -26,7 +41,7 @@ function render() {
     score.hidden = true;
     score.src = path;
   }
-  history.replaceState(null, "", "#" + root + "/" + config);
+  saveLink("#" + root + "/" + config);
 }
 
 function readLink() {
