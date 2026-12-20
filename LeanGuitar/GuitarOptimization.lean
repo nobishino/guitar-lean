@@ -188,7 +188,7 @@ def LocalPath (acc : List FingeredNote) : List FingeredNote → Prop
     (match acc with
      | [] => pitch b.note % 12 = 10
      | a :: _ => NaturalTransition a b ∧
-         AdjacentScaleNotes a.note b.note ∧ SmallFretStep a.note b.note) ∧
+         AdjacentScaleNotes bFlat a.note b.note ∧ SmallFretStep a.note b.note) ∧
     LocalPath (b :: acc) rest
 
 theorem local_tail (acc : List FingeredNote) (p : List FingeredNote)
@@ -198,7 +198,7 @@ theorem local_tail (acc : List FingeredNote) (p : List FingeredNote)
       | _, [] => True
       | [], b :: _ => pitch b.note % 12 = 10
       | a :: _, b :: _ => NaturalTransition a b ∧
-          AdjacentScaleNotes a.note b.note ∧ SmallFretStep a.note b.note) :
+          AdjacentScaleNotes bFlat a.note b.note ∧ SmallFretStep a.note b.note) :
     LocalPath acc p := by
   induction p generalizing acc with
   | nil => trivial
@@ -237,7 +237,7 @@ theorem search_complete (c : Config) (p acc : List FingeredNote)
         exact decide_eq_true (show pitch b.note % 12 = 10 from And.left hp)
       | cons a _ =>
         exact decide_eq_true (show NaturalTransition a b ∧
-          AdjacentScaleNotes a.note b.note ∧ SmallFretStep a.note b.note from And.left hp)
+          AdjacentScaleNotes bFlat a.note b.note ∧ SmallFretStep a.note b.note from And.left hp)
 
 /-- 仕様を満たす指定長のフレーズは必ず生成される。 -/
 theorem generate_complete (c : Config) (length : Nat) (p : List FingeredNote)
