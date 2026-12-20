@@ -409,11 +409,11 @@ instance (a b : FingeredNote) : Decidable (NaturalTransition a b) := by
 
 -- 開放弦を含まない遷移について従来の運指制約を導く。
 theorem pinky_no_higher (a b : FingeredNote)
-    (ha : FitsHand a) (hb : FitsHand b)
+    (_ha : FitsHand a) (hb : FitsHand b)
     (ht : NaturalTransition a b) (hf : a.finger = .pinky) :
     b.note.fret ≤ a.note.fret := by
   cases h : b.finger <;>
-    simp [FitsHand, NaturalTransition, hf, h] at ha hb ht
+    simp [FitsHand, NaturalTransition, hf, h] at hb ht
   · omega
   · omega
 
