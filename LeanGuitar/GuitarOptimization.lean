@@ -21,6 +21,10 @@ theorem square_increment (n : Nat) :
   simp [shiftIncrement, Nat.add_mul, Nat.mul_add]
   omega
 
+/-- 小指から人差し指への伸縮は移動として数えない。 -/
+def chargedShift (a b : FingeredNote) : Bool :=
+  decide (a.hand ≠ b.hand ∧ ¬ (a.finger = .pinky ∧ b.finger = .index))
+
 /-- n は現在の同一弦区間での移動回数。
     弦が変わればリセットし、その遷移自体の位置移動は基本コスト1。
     開放弦を挟んでも同じ弦なら区間は継続する。 -/
@@ -28,10 +32,10 @@ def costFrom (a : FingeredNote) (n : Nat) : List FingeredNote → Nat
   | [] => 0
   | b :: rest =>
     if a.note.guitarString = b.note.guitarString then
-      if a.hand = b.hand then costFrom b n rest
-      else shiftIncrement n + costFrom b (n+1) rest
+      if chargedShift a b then shiftIncrement n + costFrom b (n+1) rest
+      else costFrom b n rest
     else
-      (if a.hand = b.hand then 0 else 1) + costFrom b 0 rest
+      (if chargedShift a b then 1 else 0) + costFrom b 0 rest
 
 /-- 移動コスト。弦を替えると区間内の移動回数をリセットする。 -/
 def shiftCost : List FingeredNote → Nat

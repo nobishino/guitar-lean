@@ -360,7 +360,7 @@ open LeanGuitar.Fretboard
 
 /-! ## 手の状態と運指
 人差し指の位置を基準にする。薬指と小指を同一視し、距離2または3。
-開放弦の前後では自由に位置を変更できる。押弦する指を交替するときは位置を維持し、
+開放弦の前後では自由に位置を変更できる。人差し指から小指へは位置を維持し、小指から人差し指へは2または3フレット戻り、
 同じ指を続ける場合は人差し指の同一弦上の移動だけを許す。
 -/
 inductive Finger where
@@ -388,11 +388,12 @@ def FitsHand (n : FingeredNote) : Prop :=
   | .pinky => n.note.fret = n.hand.position + 2 ∨
               n.note.fret = n.hand.position + 3)
 
-/-- 【仕様1b】隣接2音の自然な運指を定義する中心的な命題。指の交替時は位置を維持し、同じ指の連続は人差し指の同一弦上の移動だけ許す。開放弦の前後は位置移動を自由とする。 -/
+/-- 【仕様1b】隣接2音の自然な運指を定義する中心的な命題。人差し指から小指へは位置を維持し、小指から人差し指へは2または3フレット戻り、同じ指の連続は人差し指の同一弦上の移動だけ許す。開放弦の前後は位置移動を自由とする。 -/
 def NaturalTransition (a b : FingeredNote) : Prop :=
   match a.finger, b.finger with
   | .index, .pinky => a.hand = b.hand
-  | .pinky, .index => a.hand = b.hand
+  | .pinky, .index => a.note.fret = b.note.fret + 2 ∨
+                      a.note.fret = b.note.fret + 3
   | .index, .index => a.note.guitarString = b.note.guitarString
   | .pinky, .pinky => False
   | .openString, _ => True
@@ -413,8 +414,7 @@ theorem pinky_no_higher (a b : FingeredNote)
     b.note.fret ≤ a.note.fret := by
   cases h : b.finger <;>
     simp [FitsHand, NaturalTransition, hf, h] at ha hb ht
-  · have hp := congrArg HandState.position ht
-    omega
+  · omega
   · omega
 
 theorem index_no_backward_cross (a b : FingeredNote)
@@ -439,16 +439,18 @@ theorem cross_alternates (a b : FingeredNote)
     simp [NaturalTransition, ha, hb] at ht he ho
   exact hs ht
 
-theorem shift_is_index_slide (a b : FingeredNote)
+theorem shift_is_slide_or_stretch (a b : FingeredNote)
     (ht : NaturalTransition a b) (hs : a.hand ≠ b.hand)
     (hoa : a.finger ≠ .openString) (hob : b.finger ≠ .openString) :
-    a.finger = .index ∧ b.finger = .index ∧
-      a.note.guitarString = b.note.guitarString := by
+    (a.finger = .index ∧ b.finger = .index ∧
+      a.note.guitarString = b.note.guitarString) ∨
+    (a.finger = .pinky ∧ b.finger = .index ∧
+      (a.note.fret = b.note.fret + 2 ∨ a.note.fret = b.note.fret + 3)) := by
   cases ha : a.finger <;> cases hb : b.finger <;>
     simp [NaturalTransition, ha, hb] at ht hoa hob ⊢
   · exact ht
   · exact False.elim (hs ht)
-  · exact False.elim (hs ht)
+  · exact ht
 
 /-- 隣接するすべての2音について NaturalTransition を検査する。 -/
 def fingerPairs : List FingeredNote → Bool
@@ -504,6 +506,311 @@ theorem generate_sound (c : Config) (p : List FingeredNote)
 theorem generated_phrase_playable (c : Config) (p : List FingeredNote)
     (length : Nat) (h : p ∈ generate c length) : NaturalFingering p :=
   (generate_sound c p length h).2
+
+/-- 全20割り当てに13音の有効なフレーズが存在する。 -/
+theorem exists_13_for_all_configs (c : Config) :
+    ∃ p, ValidFingered c p ∧ p.length = 13 := by
+  cases c with
+  | c11 =>
+    refine ⟨[⟨⟨.s1, 6⟩, .index, ⟨6⟩⟩,
+      ⟨⟨.s1, 9⟩, .index, ⟨9⟩⟩,
+      ⟨⟨.s1, 6⟩, .index, ⟨6⟩⟩,
+      ⟨⟨.s1, 9⟩, .index, ⟨9⟩⟩,
+      ⟨⟨.s1, 11⟩, .index, ⟨11⟩⟩,
+      ⟨⟨.s1, 9⟩, .index, ⟨9⟩⟩,
+      ⟨⟨.s2, 11⟩, .pinky, ⟨9⟩⟩,
+      ⟨⟨.s2, 9⟩, .index, ⟨9⟩⟩,
+      ⟨⟨.s2, 11⟩, .index, ⟨11⟩⟩,
+      ⟨⟨.s2, 14⟩, .index, ⟨14⟩⟩,
+      ⟨⟨.s2, 11⟩, .index, ⟨11⟩⟩,
+      ⟨⟨.s3, 13⟩, .pinky, ⟨11⟩⟩,
+      ⟨⟨.s2, 11⟩, .index, ⟨11⟩⟩], ?_, rfl⟩
+    decide
+  | c12 =>
+    refine ⟨[⟨⟨.s2, 11⟩, .index, ⟨11⟩⟩,
+      ⟨⟨.s2, 9⟩, .index, ⟨9⟩⟩,
+      ⟨⟨.s2, 6⟩, .index, ⟨6⟩⟩,
+      ⟨⟨.s3, 8⟩, .pinky, ⟨6⟩⟩,
+      ⟨⟨.s3, 6⟩, .index, ⟨6⟩⟩,
+      ⟨⟨.s3, 8⟩, .index, ⟨8⟩⟩,
+      ⟨⟨.s3, 10⟩, .index, ⟨10⟩⟩,
+      ⟨⟨.s3, 8⟩, .index, ⟨8⟩⟩,
+      ⟨⟨.s4, 11⟩, .pinky, ⟨8⟩⟩,
+      ⟨⟨.s3, 8⟩, .index, ⟨8⟩⟩,
+      ⟨⟨.s3, 10⟩, .index, ⟨10⟩⟩,
+      ⟨⟨.s3, 13⟩, .pinky, ⟨10⟩⟩,
+      ⟨⟨.s2, 11⟩, .index, ⟨11⟩⟩], ?_, rfl⟩
+    decide
+  | c13 =>
+    refine ⟨[⟨⟨.s4, 8⟩, .index, ⟨8⟩⟩,
+      ⟨⟨.s4, 6⟩, .index, ⟨6⟩⟩,
+      ⟨⟨.s4, 8⟩, .index, ⟨8⟩⟩,
+      ⟨⟨.s4, 6⟩, .index, ⟨6⟩⟩,
+      ⟨⟨.s4, 8⟩, .index, ⟨8⟩⟩,
+      ⟨⟨.s4, 11⟩, .pinky, ⟨8⟩⟩,
+      ⟨⟨.s3, 8⟩, .index, ⟨8⟩⟩,
+      ⟨⟨.s3, 10⟩, .index, ⟨10⟩⟩,
+      ⟨⟨.s3, 13⟩, .index, ⟨13⟩⟩,
+      ⟨⟨.s3, 10⟩, .index, ⟨10⟩⟩,
+      ⟨⟨.s4, 13⟩, .pinky, ⟨10⟩⟩,
+      ⟨⟨.s4, 11⟩, .index, ⟨11⟩⟩,
+      ⟨⟨.s5, 13⟩, .pinky, ⟨11⟩⟩], ?_, rfl⟩
+    decide
+  | c14 =>
+    refine ⟨[⟨⟨.s4, 8⟩, .index, ⟨8⟩⟩,
+      ⟨⟨.s4, 6⟩, .index, ⟨6⟩⟩,
+      ⟨⟨.s4, 8⟩, .index, ⟨8⟩⟩,
+      ⟨⟨.s4, 6⟩, .index, ⟨6⟩⟩,
+      ⟨⟨.s4, 8⟩, .index, ⟨8⟩⟩,
+      ⟨⟨.s4, 11⟩, .index, ⟨11⟩⟩,
+      ⟨⟨.s4, 8⟩, .index, ⟨8⟩⟩,
+      ⟨⟨.s5, 11⟩, .pinky, ⟨8⟩⟩,
+      ⟨⟨.s5, 8⟩, .index, ⟨8⟩⟩,
+      ⟨⟨.s6, 11⟩, .pinky, ⟨8⟩⟩,
+      ⟨⟨.s5, 8⟩, .index, ⟨8⟩⟩,
+      ⟨⟨.s5, 11⟩, .index, ⟨11⟩⟩,
+      ⟨⟨.s5, 13⟩, .index, ⟨13⟩⟩], ?_, rfl⟩
+    decide
+  | c21 =>
+    refine ⟨[⟨⟨.s2, 11⟩, .index, ⟨11⟩⟩,
+      ⟨⟨.s2, 9⟩, .index, ⟨9⟩⟩,
+      ⟨⟨.s2, 11⟩, .index, ⟨11⟩⟩,
+      ⟨⟨.s2, 9⟩, .index, ⟨9⟩⟩,
+      ⟨⟨.s2, 11⟩, .index, ⟨11⟩⟩,
+      ⟨⟨.s2, 14⟩, .pinky, ⟨11⟩⟩,
+      ⟨⟨.s1, 11⟩, .index, ⟨11⟩⟩,
+      ⟨⟨.s2, 14⟩, .pinky, ⟨11⟩⟩,
+      ⟨⟨.s2, 11⟩, .index, ⟨11⟩⟩,
+      ⟨⟨.s3, 13⟩, .pinky, ⟨11⟩⟩,
+      ⟨⟨.s3, 10⟩, .index, ⟨10⟩⟩,
+      ⟨⟨.s3, 13⟩, .index, ⟨13⟩⟩,
+      ⟨⟨.s3, 15⟩, .index, ⟨15⟩⟩], ?_, rfl⟩
+    decide
+  | c22 =>
+    refine ⟨[⟨⟨.s2, 11⟩, .index, ⟨11⟩⟩,
+      ⟨⟨.s2, 9⟩, .index, ⟨9⟩⟩,
+      ⟨⟨.s2, 11⟩, .index, ⟨11⟩⟩,
+      ⟨⟨.s2, 9⟩, .index, ⟨9⟩⟩,
+      ⟨⟨.s2, 11⟩, .index, ⟨11⟩⟩,
+      ⟨⟨.s2, 14⟩, .index, ⟨14⟩⟩,
+      ⟨⟨.s2, 11⟩, .index, ⟨11⟩⟩,
+      ⟨⟨.s3, 13⟩, .pinky, ⟨11⟩⟩,
+      ⟨⟨.s3, 10⟩, .index, ⟨10⟩⟩,
+      ⟨⟨.s4, 13⟩, .pinky, ⟨10⟩⟩,
+      ⟨⟨.s3, 10⟩, .index, ⟨10⟩⟩,
+      ⟨⟨.s3, 13⟩, .index, ⟨13⟩⟩,
+      ⟨⟨.s3, 15⟩, .index, ⟨15⟩⟩], ?_, rfl⟩
+    decide
+  | c23 =>
+    refine ⟨[⟨⟨.s3, 15⟩, .index, ⟨15⟩⟩,
+      ⟨⟨.s3, 13⟩, .index, ⟨13⟩⟩,
+      ⟨⟨.s3, 10⟩, .index, ⟨10⟩⟩,
+      ⟨⟨.s4, 13⟩, .pinky, ⟨10⟩⟩,
+      ⟨⟨.s4, 11⟩, .index, ⟨11⟩⟩,
+      ⟨⟨.s4, 8⟩, .index, ⟨8⟩⟩,
+      ⟨⟨.s5, 11⟩, .pinky, ⟨8⟩⟩,
+      ⟨⟨.s4, 8⟩, .index, ⟨8⟩⟩,
+      ⟨⟨.s4, 11⟩, .index, ⟨11⟩⟩,
+      ⟨⟨.s4, 13⟩, .pinky, ⟨11⟩⟩,
+      ⟨⟨.s3, 10⟩, .index, ⟨10⟩⟩,
+      ⟨⟨.s3, 13⟩, .index, ⟨13⟩⟩,
+      ⟨⟨.s3, 15⟩, .index, ⟨15⟩⟩], ?_, rfl⟩
+    decide
+  | c24 =>
+    refine ⟨[⟨⟨.s4, 8⟩, .index, ⟨8⟩⟩,
+      ⟨⟨.s4, 11⟩, .index, ⟨11⟩⟩,
+      ⟨⟨.s4, 8⟩, .index, ⟨8⟩⟩,
+      ⟨⟨.s4, 11⟩, .index, ⟨11⟩⟩,
+      ⟨⟨.s4, 13⟩, .index, ⟨13⟩⟩,
+      ⟨⟨.s4, 11⟩, .index, ⟨11⟩⟩,
+      ⟨⟨.s5, 13⟩, .pinky, ⟨11⟩⟩,
+      ⟨⟨.s5, 11⟩, .index, ⟨11⟩⟩,
+      ⟨⟨.s5, 13⟩, .index, ⟨13⟩⟩,
+      ⟨⟨.s5, 16⟩, .index, ⟨16⟩⟩,
+      ⟨⟨.s5, 13⟩, .index, ⟨13⟩⟩,
+      ⟨⟨.s6, 16⟩, .pinky, ⟨13⟩⟩,
+      ⟨⟨.s5, 13⟩, .index, ⟨13⟩⟩], ?_, rfl⟩
+    decide
+  | c31 =>
+    refine ⟨[⟨⟨.s1, 18⟩, .index, ⟨18⟩⟩,
+      ⟨⟨.s1, 16⟩, .index, ⟨16⟩⟩,
+      ⟨⟨.s1, 13⟩, .index, ⟨13⟩⟩,
+      ⟨⟨.s2, 16⟩, .pinky, ⟨13⟩⟩,
+      ⟨⟨.s2, 14⟩, .index, ⟨14⟩⟩,
+      ⟨⟨.s2, 11⟩, .index, ⟨11⟩⟩,
+      ⟨⟨.s3, 13⟩, .pinky, ⟨11⟩⟩,
+      ⟨⟨.s2, 11⟩, .index, ⟨11⟩⟩,
+      ⟨⟨.s2, 14⟩, .index, ⟨14⟩⟩,
+      ⟨⟨.s2, 16⟩, .pinky, ⟨14⟩⟩,
+      ⟨⟨.s1, 13⟩, .index, ⟨13⟩⟩,
+      ⟨⟨.s1, 16⟩, .index, ⟨16⟩⟩,
+      ⟨⟨.s1, 18⟩, .index, ⟨18⟩⟩], ?_, rfl⟩
+    decide
+  | c32 =>
+    refine ⟨[⟨⟨.s2, 11⟩, .index, ⟨11⟩⟩,
+      ⟨⟨.s2, 14⟩, .index, ⟨14⟩⟩,
+      ⟨⟨.s2, 11⟩, .index, ⟨11⟩⟩,
+      ⟨⟨.s3, 13⟩, .pinky, ⟨11⟩⟩,
+      ⟨⟨.s3, 10⟩, .index, ⟨10⟩⟩,
+      ⟨⟨.s3, 13⟩, .index, ⟨13⟩⟩,
+      ⟨⟨.s3, 15⟩, .index, ⟨15⟩⟩,
+      ⟨⟨.s3, 13⟩, .index, ⟨13⟩⟩,
+      ⟨⟨.s4, 15⟩, .pinky, ⟨13⟩⟩,
+      ⟨⟨.s3, 13⟩, .index, ⟨13⟩⟩,
+      ⟨⟨.s3, 15⟩, .index, ⟨15⟩⟩,
+      ⟨⟨.s3, 18⟩, .index, ⟨18⟩⟩,
+      ⟨⟨.s3, 15⟩, .index, ⟨15⟩⟩], ?_, rfl⟩
+    decide
+  | c33 =>
+    refine ⟨[⟨⟨.s3, 15⟩, .index, ⟨15⟩⟩,
+      ⟨⟨.s3, 13⟩, .index, ⟨13⟩⟩,
+      ⟨⟨.s3, 10⟩, .index, ⟨10⟩⟩,
+      ⟨⟨.s3, 13⟩, .index, ⟨13⟩⟩,
+      ⟨⟨.s3, 15⟩, .index, ⟨15⟩⟩,
+      ⟨⟨.s3, 13⟩, .index, ⟨13⟩⟩,
+      ⟨⟨.s4, 15⟩, .pinky, ⟨13⟩⟩,
+      ⟨⟨.s4, 13⟩, .index, ⟨13⟩⟩,
+      ⟨⟨.s5, 16⟩, .pinky, ⟨13⟩⟩,
+      ⟨⟨.s4, 13⟩, .index, ⟨13⟩⟩,
+      ⟨⟨.s4, 15⟩, .index, ⟨15⟩⟩,
+      ⟨⟨.s4, 18⟩, .pinky, ⟨15⟩⟩,
+      ⟨⟨.s3, 15⟩, .index, ⟨15⟩⟩], ?_, rfl⟩
+    decide
+  | c34 =>
+    refine ⟨[⟨⟨.s5, 13⟩, .index, ⟨13⟩⟩,
+      ⟨⟨.s5, 11⟩, .index, ⟨11⟩⟩,
+      ⟨⟨.s5, 13⟩, .index, ⟨13⟩⟩,
+      ⟨⟨.s5, 11⟩, .index, ⟨11⟩⟩,
+      ⟨⟨.s5, 13⟩, .index, ⟨13⟩⟩,
+      ⟨⟨.s5, 16⟩, .pinky, ⟨13⟩⟩,
+      ⟨⟨.s4, 13⟩, .index, ⟨13⟩⟩,
+      ⟨⟨.s4, 15⟩, .index, ⟨15⟩⟩,
+      ⟨⟨.s4, 18⟩, .index, ⟨18⟩⟩,
+      ⟨⟨.s4, 15⟩, .index, ⟨15⟩⟩,
+      ⟨⟨.s5, 18⟩, .pinky, ⟨15⟩⟩,
+      ⟨⟨.s5, 16⟩, .index, ⟨16⟩⟩,
+      ⟨⟨.s6, 18⟩, .pinky, ⟨16⟩⟩], ?_, rfl⟩
+    decide
+  | c41 =>
+    refine ⟨[⟨⟨.s1, 6⟩, .index, ⟨6⟩⟩,
+      ⟨⟨.s1, 4⟩, .index, ⟨4⟩⟩,
+      ⟨⟨.s1, 1⟩, .index, ⟨1⟩⟩,
+      ⟨⟨.s1, 4⟩, .index, ⟨4⟩⟩,
+      ⟨⟨.s1, 6⟩, .index, ⟨6⟩⟩,
+      ⟨⟨.s1, 4⟩, .index, ⟨4⟩⟩,
+      ⟨⟨.s2, 6⟩, .pinky, ⟨4⟩⟩,
+      ⟨⟨.s2, 4⟩, .index, ⟨4⟩⟩,
+      ⟨⟨.s3, 6⟩, .pinky, ⟨4⟩⟩,
+      ⟨⟨.s2, 4⟩, .index, ⟨4⟩⟩,
+      ⟨⟨.s2, 6⟩, .index, ⟨6⟩⟩,
+      ⟨⟨.s2, 9⟩, .pinky, ⟨6⟩⟩,
+      ⟨⟨.s1, 6⟩, .index, ⟨6⟩⟩], ?_, rfl⟩
+    decide
+  | c42 =>
+    refine ⟨[⟨⟨.s3, 3⟩, .index, ⟨3⟩⟩,
+      ⟨⟨.s3, 1⟩, .index, ⟨1⟩⟩,
+      ⟨⟨.s3, 3⟩, .index, ⟨3⟩⟩,
+      ⟨⟨.s3, 1⟩, .index, ⟨1⟩⟩,
+      ⟨⟨.s3, 3⟩, .index, ⟨3⟩⟩,
+      ⟨⟨.s3, 6⟩, .pinky, ⟨3⟩⟩,
+      ⟨⟨.s2, 4⟩, .index, ⟨4⟩⟩,
+      ⟨⟨.s2, 6⟩, .index, ⟨6⟩⟩,
+      ⟨⟨.s2, 9⟩, .index, ⟨9⟩⟩,
+      ⟨⟨.s2, 6⟩, .index, ⟨6⟩⟩,
+      ⟨⟨.s3, 8⟩, .pinky, ⟨6⟩⟩,
+      ⟨⟨.s3, 6⟩, .index, ⟨6⟩⟩,
+      ⟨⟨.s4, 8⟩, .pinky, ⟨6⟩⟩], ?_, rfl⟩
+    decide
+  | c43 =>
+    refine ⟨[⟨⟨.s3, 3⟩, .index, ⟨3⟩⟩,
+      ⟨⟨.s3, 1⟩, .index, ⟨1⟩⟩,
+      ⟨⟨.s3, 3⟩, .index, ⟨3⟩⟩,
+      ⟨⟨.s3, 1⟩, .index, ⟨1⟩⟩,
+      ⟨⟨.s3, 3⟩, .index, ⟨3⟩⟩,
+      ⟨⟨.s3, 6⟩, .index, ⟨6⟩⟩,
+      ⟨⟨.s3, 3⟩, .index, ⟨3⟩⟩,
+      ⟨⟨.s4, 6⟩, .pinky, ⟨3⟩⟩,
+      ⟨⟨.s4, 3⟩, .index, ⟨3⟩⟩,
+      ⟨⟨.s5, 6⟩, .pinky, ⟨3⟩⟩,
+      ⟨⟨.s4, 3⟩, .index, ⟨3⟩⟩,
+      ⟨⟨.s4, 6⟩, .index, ⟨6⟩⟩,
+      ⟨⟨.s4, 8⟩, .index, ⟨8⟩⟩], ?_, rfl⟩
+    decide
+  | c44 =>
+    refine ⟨[⟨⟨.s4, 8⟩, .index, ⟨8⟩⟩,
+      ⟨⟨.s4, 6⟩, .index, ⟨6⟩⟩,
+      ⟨⟨.s4, 3⟩, .index, ⟨3⟩⟩,
+      ⟨⟨.s5, 6⟩, .pinky, ⟨3⟩⟩,
+      ⟨⟨.s5, 4⟩, .index, ⟨4⟩⟩,
+      ⟨⟨.s5, 1⟩, .index, ⟨1⟩⟩,
+      ⟨⟨.s6, 4⟩, .pinky, ⟨1⟩⟩,
+      ⟨⟨.s5, 1⟩, .index, ⟨1⟩⟩,
+      ⟨⟨.s5, 4⟩, .index, ⟨4⟩⟩,
+      ⟨⟨.s5, 6⟩, .pinky, ⟨4⟩⟩,
+      ⟨⟨.s4, 3⟩, .index, ⟨3⟩⟩,
+      ⟨⟨.s4, 6⟩, .index, ⟨6⟩⟩,
+      ⟨⟨.s4, 8⟩, .index, ⟨8⟩⟩], ?_, rfl⟩
+    decide
+  | c51 =>
+    refine ⟨[⟨⟨.s1, 6⟩, .index, ⟨6⟩⟩,
+      ⟨⟨.s1, 4⟩, .index, ⟨4⟩⟩,
+      ⟨⟨.s1, 6⟩, .index, ⟨6⟩⟩,
+      ⟨⟨.s1, 4⟩, .index, ⟨4⟩⟩,
+      ⟨⟨.s1, 6⟩, .index, ⟨6⟩⟩,
+      ⟨⟨.s1, 9⟩, .index, ⟨9⟩⟩,
+      ⟨⟨.s1, 6⟩, .index, ⟨6⟩⟩,
+      ⟨⟨.s2, 9⟩, .pinky, ⟨6⟩⟩,
+      ⟨⟨.s2, 6⟩, .index, ⟨6⟩⟩,
+      ⟨⟨.s3, 8⟩, .pinky, ⟨6⟩⟩,
+      ⟨⟨.s2, 6⟩, .index, ⟨6⟩⟩,
+      ⟨⟨.s2, 9⟩, .index, ⟨9⟩⟩,
+      ⟨⟨.s2, 11⟩, .index, ⟨11⟩⟩], ?_, rfl⟩
+    decide
+  | c52 =>
+    refine ⟨[⟨⟨.s2, 11⟩, .index, ⟨11⟩⟩,
+      ⟨⟨.s2, 9⟩, .index, ⟨9⟩⟩,
+      ⟨⟨.s2, 6⟩, .index, ⟨6⟩⟩,
+      ⟨⟨.s3, 8⟩, .pinky, ⟨6⟩⟩,
+      ⟨⟨.s3, 6⟩, .index, ⟨6⟩⟩,
+      ⟨⟨.s3, 3⟩, .index, ⟨3⟩⟩,
+      ⟨⟨.s4, 6⟩, .pinky, ⟨3⟩⟩,
+      ⟨⟨.s3, 3⟩, .index, ⟨3⟩⟩,
+      ⟨⟨.s3, 6⟩, .index, ⟨6⟩⟩,
+      ⟨⟨.s3, 8⟩, .pinky, ⟨6⟩⟩,
+      ⟨⟨.s2, 6⟩, .index, ⟨6⟩⟩,
+      ⟨⟨.s2, 9⟩, .index, ⟨9⟩⟩,
+      ⟨⟨.s2, 11⟩, .index, ⟨11⟩⟩], ?_, rfl⟩
+    decide
+  | c53 =>
+    refine ⟨[⟨⟨.s3, 3⟩, .index, ⟨3⟩⟩,
+      ⟨⟨.s3, 6⟩, .index, ⟨6⟩⟩,
+      ⟨⟨.s3, 3⟩, .index, ⟨3⟩⟩,
+      ⟨⟨.s3, 6⟩, .index, ⟨6⟩⟩,
+      ⟨⟨.s3, 8⟩, .index, ⟨8⟩⟩,
+      ⟨⟨.s3, 6⟩, .index, ⟨6⟩⟩,
+      ⟨⟨.s4, 8⟩, .pinky, ⟨6⟩⟩,
+      ⟨⟨.s4, 6⟩, .index, ⟨6⟩⟩,
+      ⟨⟨.s4, 8⟩, .index, ⟨8⟩⟩,
+      ⟨⟨.s4, 11⟩, .index, ⟨11⟩⟩,
+      ⟨⟨.s4, 8⟩, .index, ⟨8⟩⟩,
+      ⟨⟨.s5, 11⟩, .pinky, ⟨8⟩⟩,
+      ⟨⟨.s4, 8⟩, .index, ⟨8⟩⟩], ?_, rfl⟩
+    decide
+  | c54 =>
+    refine ⟨[⟨⟨.s4, 8⟩, .index, ⟨8⟩⟩,
+      ⟨⟨.s4, 6⟩, .index, ⟨6⟩⟩,
+      ⟨⟨.s4, 3⟩, .index, ⟨3⟩⟩,
+      ⟨⟨.s4, 6⟩, .index, ⟨6⟩⟩,
+      ⟨⟨.s4, 8⟩, .index, ⟨8⟩⟩,
+      ⟨⟨.s4, 6⟩, .index, ⟨6⟩⟩,
+      ⟨⟨.s5, 8⟩, .pinky, ⟨6⟩⟩,
+      ⟨⟨.s5, 6⟩, .index, ⟨6⟩⟩,
+      ⟨⟨.s6, 9⟩, .pinky, ⟨6⟩⟩,
+      ⟨⟨.s5, 6⟩, .index, ⟨6⟩⟩,
+      ⟨⟨.s5, 8⟩, .index, ⟨8⟩⟩,
+      ⟨⟨.s5, 11⟩, .pinky, ⟨8⟩⟩,
+      ⟨⟨.s4, 8⟩, .index, ⟨8⟩⟩], ?_, rfl⟩
+    decide
 
 -- 次の問い：局所条件による枝刈りが完全性を損なわないことをどう示すか。
 end LeanGuitar.Phrases
