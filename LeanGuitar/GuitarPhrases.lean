@@ -396,11 +396,11 @@ structure FingeredNote where
   hand : HandState
   deriving DecidableEq, Repr
 
-/-- 【仕様1a】1音を指定の手の状態で弾ける条件。人差し指は基準位置、薬指・小指はそこから2または3フレット先、開放弦は0フレットで、手の位置は探索と同じ1〜19。 -/
+/-- 【仕様1a】1音を指定の手の状態で弾ける条件。人差し指は基準位置、薬指・小指はそこから2または3フレット先、開放弦は0フレット。手の位置を区別せず、JSON v3との互換用に1で表す。 -/
 def FitsHand (n : FingeredNote) : Prop :=
   0 < n.hand.position ∧
   (match n.finger with
-  | .openString => n.note.fret = 0 ∧ n.hand.position ≤ 19
+  | .openString => n.note.fret = 0 ∧ n.hand.position = 1
   | .index => n.note.fret = n.hand.position
   | .pinky => n.note.fret = n.hand.position + 2 ∨
               n.note.fret = n.hand.position + 3)
@@ -490,9 +490,9 @@ instance (key : Key) (c : Config) (p : List FingeredNote) : Decidable (ValidFing
 /-- 【アルゴリズム3a】指定ボックスの各音について指と手の位置の候補を列挙し、FitsHand で絞る。 -/
 def states (key : Key) (c : Config) : List FingeredNote :=
   (allowed key c).flatMap fun n =>
-    (([⟨n, .index, ⟨n.fret⟩⟩, ⟨n, .pinky, ⟨n.fret - 2⟩⟩,
-      ⟨n, .pinky, ⟨n.fret - 3⟩⟩] : List FingeredNote) ++
-      (List.range 19).map (fun k => FingeredNote.mk n .openString ⟨k+1⟩)).filter fun f => decide (FitsHand f)
+    ([⟨n, .index, ⟨n.fret⟩⟩, ⟨n, .pinky, ⟨n.fret - 2⟩⟩,
+      ⟨n, .pinky, ⟨n.fret - 3⟩⟩, ⟨n, .openString, ⟨1⟩⟩] : List FingeredNote).filter
+        fun f => decide (FitsHand f)
 
 -- 残り音数に関する構造再帰。逆順の acc を保持する。
 -- 局所条件で枝刈りし、完成時に独立した全体仕様で検査する。

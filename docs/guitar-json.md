@@ -21,7 +21,7 @@ python3 tools/render_phrase.py --root e e-c11.json
 
 `--root` は `c cs d eb e f fs g gs a bb b`（省略時は `bb`）。JSON v3の形式を保つため、生成と描画で同じキーを指定します。開放弦を含む最低位置を使います。
 
-`--example` は13音限定で、Leanで検証した具体例を返します。通常の最適化や `--shift-only` では候補を全列挙します。特に開放弦は手の位置が1〜19に分岐するため、短いフレーズでも時間やメモリが足りなくなる場合があります。まずは `--example` で確認してください。`--shift-only` との併用はできません。
+`--example` は13音限定で、Leanで検証した具体例を返します。通常の最適化や `--shift-only` では候補を全列挙します。開放弦は1状態ですが、音数を増やすと探索量は急増します。`--shift-only` との併用はできません。
 
 ## 評価方法
 
@@ -53,7 +53,7 @@ v3 は v2 から mode、cost、shiftCost、repetitionCost を削除した非互�
 | finger | 文字列 | index は人差し指、pinky は薬指・小指をまとめた区分、openString は開放弦 |
 | position | 正の整数 | 人差し指の基準フレット。TABの数字には fret を使う |
 
-index は fret = position、pinky は fret = position + 2 または + 3。openString は fret = 0、手の位置は1〜19。B♭の20割り当てには出現しない。チューニングは1弦から E4、B3、G3、D3、A2、E2。音価、拍子、テンポ、奏法記号は含まない。
+index は fret = position、pinky は fret = position + 2 または + 3。openString は fret = 0。生成器は位置指定なしを position = 1 で表し、この値を移動の採点には使わない。レンダラーは旧版の開放弦データ（position が1〜19）も読み込める。B♭の20割り当てには出現しない。チューニングは1弦から E4、B3、G3、D3、A2、E2。音価、拍子、テンポ、奏法記号は含まない。
 
 ## AIに渡す描画指示
 
