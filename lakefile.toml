@@ -1,0 +1,10 @@
+name = "guitar-lean"
+version = "0.1.0"
+defaultTargets = ["LeanGuitar", "guitar-json"]
+
+[[lean_lib]]
+name = "LeanGuitar"
+
+[[lean_exe]]
+name = "guitar-json"
+root = "GuitarJson"
