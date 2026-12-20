@@ -22,3 +22,33 @@ jobs:
           done
       - name: Test JSON output
         run: python3 tests/test_guitar_json.py
+      - name: Generate 13-note phrases
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p generated-json
+          for box in {1..5}; do
+            for string in {1..4}; do
+              config="c${box}${string}"
+              .lake/build/bin/guitar-json "$config" 13 > "generated-json/$config.json"
+            done
+          done
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          files = sorted(Path("generated-json").glob("*.json"))
+          assert len(files) == 20
+          for file in files:
+              data = json.loads(file.read_text())
+              assert data["version"] == 2
+              assert data["config"] == file.stem
+              assert data["length"] == len(data["notes"]) == 13
+              assert data["mode"] == "combined"
+          PY
+      - name: Upload generated phrases
+        uses: actions/upload-artifact@v4
+        with:
+          name: guitar-phrases-13
+          path: generated-json/*.json
+          if-no-files-found: error
+          retention-days: 90
