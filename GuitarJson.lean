@@ -38,8 +38,17 @@ def phraseJson (c : Config) (p : List FingeredNote) : Json :=
     ("length", toJson p.length),
     ("notes", Json.arr (p.map noteJson).toArray)]
 
+/-- Cから半音順。レンダラーの --root と共通の表記。 -/
+def roots : List String :=
+  ["c", "cs", "d", "eb", "e", "f", "fs", "g", "gs", "a", "bb", "b"]
+
+def parseKey (name : String) : Option Key :=
+  let pc := roots.idxOf name
+  if h : pc < 12 then some ⟨pc, h⟩ else none
+
 def usage : IO UInt32 := do
-  IO.eprintln "Usage: guitar-json c<1-5><1-4> <positive length> [--shift-only]"
+  IO.eprintln "Usage: guitar-json c<1-5><1-4> <positive length> [--root KEY] [--shift-only | --example]"
+  IO.eprintln "KEY: c cs d eb e f fs g gs a bb b (default bb). --example requires length 13."
   return 2
 
 end GuitarJson
@@ -47,14 +56,20 @@ end GuitarJson
 open GuitarJson
 
 def main (args : List String) : IO UInt32 := do
-  let (params, shiftOnly) := match args with
-    | [c, n, "--shift-only"] => ([c, n], true)
-    | _ => (args, false)
-  let [name, count] := params | return ← usage
+  let name :: count :: flags := args | return ← usage
+  let (root, mode) := match flags with
+    | "--root" :: r :: rest => (r, rest)
+    | [flag, "--root", r] => (r, [flag])
+    | _ => ("bb", flags)
+  let some key := parseKey root | return ← usage
   let some c := configs.find? (fun x => configName x == name) | return ← usage
   let some n := count.toNat? | return ← usage
   if n == 0 then return ← usage
-  match generateOptimal bFlat (objective shiftOnly) c n with
+  if mode == ["--example"] && n == 13 then
+    IO.println (phraseJson c (example13 key c)).compress
+    return 0
+  if !mode.isEmpty && mode != ["--shift-only"] then return ← usage
+  match generateOptimal key (objective (!mode.isEmpty)) c n with
   | none =>
     IO.eprintln s!"No valid phrase for {name} with {n} notes."
     return 1
