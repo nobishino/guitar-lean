@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="400" viewBox="0 0 1120 400" font-family="Noto Sans CJK JP, Hiragino Sans, Meiryo, sans-serif" text-anchor="middle">
+<title>2弦11フレットを4回使ったときの6組の反復</title>
+<rect width="1120" height="400" rx="14" fill="#fff"/>
+<text x="123" y="53" fill="#162945" font-size="27" font-weight="700">2弦 11F</text>
+<text x="975" y="52" fill="#162945" font-size="22" font-weight="700">反復点</text>
+<text x="265" y="53" fill="#162945" font-size="23" font-weight="700">5音目</text>
+<path d="M265 70 V370" stroke="#ced7e0" stroke-width="2" stroke-dasharray="5 5"/>
+<text x="358" y="53" fill="#788596" font-size="18" font-weight="700">6音目</text>
+<text x="451" y="53" fill="#162945" font-size="23" font-weight="700">7音目</text>
+<path d="M451 70 V370" stroke="#ced7e0" stroke-width="2" stroke-dasharray="5 5"/>
+<text x="544" y="53" fill="#788596" font-size="18" font-weight="700">8音目</text>
+<text x="637" y="53" fill="#162945" font-size="23" font-weight="700">9音目</text>
+<path d="M637 70 V370" stroke="#ced7e0" stroke-width="2" stroke-dasharray="5 5"/>
+<text x="730" y="53" fill="#788596" font-size="18" font-weight="700">10音目</text>
+<text x="823" y="53" fill="#162945" font-size="23" font-weight="700">11音目</text>
+<path d="M823 70 V370" stroke="#ced7e0" stroke-width="2" stroke-dasharray="5 5"/>
+<text x="123" y="144" fill="#ae4423" font-size="22" font-weight="700">音順の差 2</text>
+<text x="975" y="144" fill="#ae4423" font-size="22" font-weight="700">3組 × 3点 ＝ 9点</text>
+<path d="M265 144 Q358 68 451 144" stroke="#ae4423" stroke-width="5" fill="none"/>
+<circle cx="265" cy="144" r="9" fill="#ae4423"/>
+<circle cx="451" cy="144" r="9" fill="#ae4423"/>
+<path d="M451 144 Q544 68 637 144" stroke="#ae4423" stroke-width="5" fill="none"/>
+<circle cx="451" cy="144" r="9" fill="#ae4423"/>
+<circle cx="637" cy="144" r="9" fill="#ae4423"/>
+<path d="M637 144 Q730 68 823 144" stroke="#ae4423" stroke-width="5" fill="none"/>
+<circle cx="637" cy="144" r="9" fill="#ae4423"/>
+<circle cx="823" cy="144" r="9" fill="#ae4423"/>
+<text x="123" y="250" fill="#3455a2" font-size="22" font-weight="700">音順の差 4</text>
+<text x="975" y="250" fill="#3455a2" font-size="22" font-weight="700">2組 × 2点 ＝ 4点</text>
+<path d="M265 233 Q451 157 637 233" stroke="#3455a2" stroke-width="5" fill="none"/>
+<circle cx="265" cy="233" r="9" fill="#3455a2"/>
+<circle cx="637" cy="233" r="9" fill="#3455a2"/>
+<path d="M451 267 Q637 191 823 267" stroke="#3455a2" stroke-width="5" fill="none"/>
+<circle cx="451" cy="267" r="9" fill="#3455a2"/>
+<circle cx="823" cy="267" r="9" fill="#3455a2"/>
+<text x="123" y="356" fill="#00796e" font-size="22" font-weight="700">音順の差 6</text>
+<text x="975" y="356" fill="#00796e" font-size="22" font-weight="700">1組 × 1点 ＝ 1点</text>
+<path d="M265 356 Q544 280 823 356" stroke="#00796e" stroke-width="5" fill="none"/>
+<circle cx="265" cy="356" r="9" fill="#00796e"/>
+<circle cx="823" cy="356" r="9" fill="#00796e"/>
+</svg>

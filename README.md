@@ -228,6 +228,17 @@ flowchart TD
 
 **ルールを守る運指が何通りもあったら、どれを練習したいでしょうか？**
 
+左手の移動が少なくても、同じ弦の同じフレットへ何度も戻るフレーズでは、指板を広く使う練習がしにくくなります。そこで標準の採点では、**手を動かす負担**と**同じ場所に戻る頻度・間隔**を一緒に評価します。第1部で決めた有効性の条件は両方式で共通です。
+
+```mermaid
+flowchart TD
+    A["有効な運指付きフレーズ"] --> B["手の位置の変化を数える<br/>shiftCost"]
+    A --> C["同じ弦・フレットの出現ペアを数える<br/>repetitionCost"]
+    B --> D["標準の評価 · 2つの点数を足す<br/>fingeringCost"]
+    C --> D
+    B --> E["従来の評価 · 移動点だけを使う<br/>--shift-only"]
+```
+
 1弦9Fから11Fへ進む例に戻りましょう。人差し指を11Fへ動かしても、位置9を保って薬指・小指側で11Fを押さえても、この2音のつながりは有効です。前者はポジション移動が1回、後者は0回です。この違いをここからは点数で表します。
 
 | | 有効性 | 最適性 |
@@ -259,6 +270,10 @@ flowchart TD
 
 ここでの「同じ場所」は弦番号とフレット番号の一致です。5音目は薬指・小指側、7音目は人差し指ですが、どちらも2弦11Fなので反復です。1弦6Fも同じ高さの B♭ ですが、別の場所なので数えません。
 
+![2弦11Fの5・7・9・11音目を結ぶ6組。差2が3組、差4が2組、差6が1組](docs/figures/repeat-pairs.svg)
+
+弧が1本で1組です。5音目からは後の3回すべてに、7音目からは残り2回に、9音目からは最後の1回に弧を引きます。これで 3 + 2 + 1 = 6 組です。弦を移っても、それまでに弾いた場所は覚えておきます。
+
 | 音順の差 | 2弦11F の該当ペア | 反復点 |
 |---|---|---|
 | 1〜2 | 5→7、7→9、9→11 | 3組 × 3点 |
@@ -266,6 +281,13 @@ flowchart TD
 | 5以上 | 5→11 | 1組 × 1点 |
 
 4回の出現から全6組を取ると14点。さらに1弦9Fの2→4が3点で、反復は合計17点です。**標準の評価関数 `fingeringCost` は移動2点と反復17点を足した19点**になります。反復しても有効性は失いません。
+
+[repeatPenalty](LeanGuitar/GuitarOptimization.lean#L48-L49) の引数 `gap` は音順の差です。例えば5音目と7音目の間にある音は1つで、`gap` は 7 − 5 = 2 です。
+
+```lean
+def repeatPenalty (gap : Nat) : Nat :=
+  if gap ≤ 2 then 3 else if gap ≤ 4 then 2 else 1
+```
 
 ### フレーズ全体を比べる
 
@@ -304,6 +326,30 @@ flowchart TD
 ```
 
 [search_complete](LeanGuitar/GuitarOptimization.lean#L213-L237) で使うのが**帰納法**です。残りが0音ならすでに到着。残りが1音以上なら、先頭の1音を選べることを示し、残りに同じ議論を使います。毎回1音減るので、11音以外にも使える証明になります。
+
+### 評価関数を替えても同じ証明が使える理由
+
+[Cost の定義](LeanGuitar/GuitarOptimization.lean#L63-L67) を見てみましょう。
+
+```lean
+abbrev Cost := List FingeredNote → Nat
+```
+
+`abbrev` は型に短い名前を付けます。矢印の左が関数に渡す運指付きフレーズ、右が返ってくる自然数の点数です。例えば次の例で、2つの採点方法を同じ生成器に渡してみます。
+
+```lean
+import LeanGuitar.GuitarOptimization
+open LeanGuitar.Optimization
+
+-- 標準の採点で選ぶ
+#check generateOptimal fingeringCost
+-- 移動点だけで選ぶ
+#check generateOptimal shiftCost
+```
+
+どちらも [generateOptimal](LeanGuitar/GuitarOptimization.lean#L132-L134) に評価関数を1つ渡した形です。残る引数は指板の割り当てと音数です。`#check` は式の型を表示します。どちらも同じ型になることを確かめられます。
+
+候補を漏れなく列挙する証明には点数が登場しません。候補から最小のものを選ぶ証明も、自然数の大小を比較できれば成り立ちます。だから、今後新しい採点方法を考えても、次の定理の `cost` にその関数を渡せます。
 
 ### 最後の1行を読む
 
@@ -361,7 +407,17 @@ cat phrase.json
 .lake/build/bin/guitar-json c11 13 > combined.json
 ```
 
-JSON v2 の `cost` は選択に使った点数です。両方式を比べるときは、同じ尺度で読める `shiftCost` と `repetitionCost` を見ます。
+[JSON v2](docs/guitar-json.md) では、どちらの方式でも移動点と反復点を両方出力します。13音の例で、採点に関する項目だけを抜き出すとこうなります。
+
+```json
+{"mode":"shift-only","cost":2,"shiftCost":2,"repetitionCost":25}
+```
+
+```json
+{"mode":"combined","cost":11,"shiftCost":2,"repetitionCost":9}
+```
+
+**方式をまたいで `cost` の 2 と 11 を直接比べることはできません。** 旧方式で選んだフレーズも標準の式で採点すると 2 + 25 = 27 点です。新方式では 2 + 9 = 11 点。移動点を2に保ったまま、反復点が16点減りました。旧JSON v1 の `cost` に相当する値は v2 の `shiftCost` です。
 
 | c11 の音数 | 選び方 | 移動 | 反復 | 使用した弦・フレットの組数 |
 |---|---|---:|---:|---:|
@@ -370,7 +426,7 @@ JSON v2 の `cost` は選択に使った点数です。両方式を比べると�
 | 15 | 移動のみ | 2 | 36 | 7 |
 | 15 | 移動＋反復 | 2 | 10 | 10 |
 
-この2例は移動を増やさずに反復を減らせます。ほかの設定では、合計を下げるために移動が増えることもあります。
+この表は [CLI の出力テスト](tests/test_guitar_json.py) でも確認しています。ほかの設定では、合計を下げるために移動が増えることもあります。
 
 **試してみよう。** 音数を `1` にするとどうなるでしょう？ 1音では3本の弦を使い切れないので解がありません。終了コードは成功なら 0、解なしなら 1、引数不正なら 2 です。
 
@@ -393,7 +449,7 @@ open LeanGuitar.Fretboard
 | 自然な運指の定義 | [GuitarPhrases.lean](LeanGuitar/GuitarPhrases.lean#L383-L399) の `FitsHand`、`NaturalTransition` |
 | フレーズ全体の有効性と証明 | [同ファイル](LeanGuitar/GuitarPhrases.lean#L453-L506) の `NaturalFingering`、`ValidFingered`、`generated_phrase_playable` |
 | ボックスと音の条件 | [同ファイル](LeanGuitar/GuitarPhrases.lean#L194-L327) の `allowed`、`checkPhrase` |
-| 採点と最適性の証明 | [GuitarOptimization.lean](LeanGuitar/GuitarOptimization.lean) の `fingeringCost`、`generate_complete`、`generateOptimal_globally_minimal` |
+| 採点と最適性の証明 | [GuitarOptimization.lean](LeanGuitar/GuitarOptimization.lean) の `shiftCost`、`repetitionCost`、`fingeringCost`、`generate_complete`、`generateOptimal_globally_minimal` |
 | コマンドからの呼び出し | [GuitarJson.lean](GuitarJson.lean) の `main` と [出力テスト](tests/test_guitar_json.py) |
 
 <details>
