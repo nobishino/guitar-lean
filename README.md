@@ -421,17 +421,7 @@ cat phrase.json
 .lake/build/bin/guitar-json c11 13 > combined.json
 ```
 
-[JSON v2](docs/guitar-json.md) では、どちらの方式でも移動点と反復点を両方出力します。以下は伸縮を許す以前のモデルでの13音の出力例です。現在のモデルでは最適解や点数が変わり得ます。
-
-```json
-{"mode":"shift-only","cost":2,"shiftCost":2,"repetitionCost":25}
-```
-
-```json
-{"mode":"combined","cost":11,"shiftCost":2,"repetitionCost":9}
-```
-
-**方式をまたいで `cost` の 2 と 11 を直接比べることはできません。** 旧方式で選んだフレーズも標準の式で採点すると 2 + 25 = 27 点です。新方式では 2 + 9 = 11 点。移動点を2に保ったまま、反復点が16点減りました。旧JSON v1 の `cost` に相当する値は v2 の `shiftCost` です。
+[JSON v3](docs/guitar-json.md) は演奏情報のみを出力します。以下は伸縮を許す以前のモデルでの内部評価の記録であり、現在のJSON出力例ではありません。移動のみで選んだ13音を合計点で評価すると27点、移動＋反復で選んだものは11点でした。現在のモデルでは最適解や点数が変わり得ます。
 
 | c11 の音数 | 選び方 | 移動 | 反復 | 使用した弦・フレットの組数 |
 |---|---|---:|---:|---:|
@@ -440,7 +430,7 @@ cat phrase.json
 | 15 | 移動のみ | 2 | 36 | 7 |
 | 15 | 移動＋反復 | 2 | 10 | 10 |
 
-現在の [CLI の出力テスト](tests/test_guitar_json.py) は旧モデルの固定点数ではなく、独立再採点との一致、および同一弦・異弦の伸縮が無課金であることを検査します。ほかの設定では、合計を下げるために移動が増えることもあります。
+現在の [CLI の出力テスト](tests/test_guitar_json.py) は公開スキーマと演奏情報を検査します。評価関数の具体例はLean側で回帰検査します。ほかの設定では、合計を下げるために移動が増えることもあります。
 
 **試してみよう。** 音数を `1` にするとどうなるでしょう？ 1音では3本の弦を使い切れないので解がありません。終了コードは成功なら 0、解なしなら 1、引数不正なら 2 です。
 
@@ -506,7 +496,7 @@ flowchart TD
 
 ### 他のプロジェクトから生成済みJSONを取得する
 
-CIは検証成功後、全20通りの13音の最適フレーズ（標準の combined 評価）を生成し、Actions Artifact `guitar-phrases-13` として保存します。ファイル名は `c11.json` から `c54.json` までの各有効な割り当てです。保持期間は90日です。
+CIは検証成功後、JSON v3形式で全20通りの13音の最適フレーズ（標準の combined 評価）を生成し、Actions Artifact `guitar-phrases-13` として保存します。ファイル名は `c11.json` から `c54.json` までの各有効な割り当てです。保持期間は90日です。
 
 GitHub CLIで、mainの成功したCI実行を選んで取得できます。
 
@@ -524,16 +514,16 @@ gh run download "$run_id" --repo nobishino/guitar-lean --name guitar-phrases-13 
 ```sh
 git switch main
 git pull --ff-only
-git tag v0.1.0
-git push origin v0.1.0
+git tag v0.2.0
+git push origin v0.2.0
 ```
 
 公開後は次のURLから取得できます。
 
 - 最新版: https://github.com/nobishino/guitar-lean/releases/latest/download/guitar-phrases-13.zip
-- バージョン固定: https://github.com/nobishino/guitar-lean/releases/download/v0.1.0/guitar-phrases-13.zip
+- バージョン固定の例（v0.2.0公開後）: https://github.com/nobishino/guitar-lean/releases/download/v0.2.0/guitar-phrases-13.zip
 
-再現性が必要な利用側ではバージョン固定URLを使用してください。通常のCIでは従来どおり90日間のArtifact保存のみを行います。
+再現性が必要な利用側ではバージョン固定URLを使用してください。v0.1.0はJSON v2のまま保持されます。v3対応前の利用側は最新版URLへの自動追従に注意してください。通常のCIでは従来どおり90日間のArtifact保存のみを行います。
 
 ## 検証
 
