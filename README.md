@@ -1,6 +1,6 @@
 # guitar-lean
 
-**[ペンタトニックスケールのBOXを跨いだフレーズ集](https://github.com/nobishino/guitar-lean/releases/latest/download/guitar-phrases-tab.pdf)**
+**[ペンタトニックスケールのBOXを跨いだフレーズ集](https://nobishino.github.io/guitar-lean/guitar-phrases-tab.pdf)**
 
 このフレーズ集がこのプロジェクトの成果物です。そして、このフレーズは実際にギターで弾いた時に練習しやすいような幾つかの「良い性質」を持つことを証明してあります。
 
@@ -551,7 +551,7 @@ gh run download "$run_id" --repo nobishino/guitar-lean --name guitar-phrases-13 
 
 ### バージョン付きの配布（GitHub Releases）
 
-`v*` タグを push すると、CI の検証と全20フレーズの生成が成功した後に、JSON一式を `guitar-phrases-13.zip`、TAB譜・指板図のSVG/PNG/全20ページ分のPDFを `guitar-phrases-tab.zip` として Release に公開します。PDF単体も `guitar-phrases-tab.pdf` として公開します。どちらも既存の `guitar-phrases-13.zip` の互換性に影響しません。
+`v*` タグを push すると、CI の検証と全20フレーズの生成が成功した後に、JSON一式を `guitar-phrases-13.zip`、TAB譜・指板図のSVG/PNG/全20ページ分のPDFを `guitar-phrases-tab.zip` として Release に公開します。PDF単体も `guitar-phrases-tab.pdf` として公開します。リリース成功後、GitHub Pagesにも同じPDFを公開します。初回は Settings → Pages → Build and deployment → Source を GitHub Actions に設定してください。どちらも既存の `guitar-phrases-13.zip` の互換性に影響しません。
 
 ```sh
 git switch main
