@@ -34,18 +34,8 @@ jobs:
               .lake/build/bin/guitar-json "$config" 13 > "generated-json/$config.json"
             done
           done
-          python3 - <<'PY'
-          import json
-          from pathlib import Path
-          files = sorted(Path("generated-json").glob("*.json"))
-          assert len(files) == 20
-          for file in files:
-              data = json.loads(file.read_text())
-              assert data["version"] == 2
-              assert data["config"] == file.stem
-              assert data["length"] == len(data["notes"]) == 13
-              assert data["mode"] == "combined"
-          PY
+      - name: Independently validate all generated JSON
+        run: python3 tests/test_guitar_json.py --directory generated-json
       - name: Upload generated phrases
         uses: actions/upload-artifact@v4
         with:

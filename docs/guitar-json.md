@@ -16,7 +16,7 @@ lake build guitar-json
 
 標準は移動と反復の合計を最小化する。末尾に `--shift-only` を付けると従来の移動コストだけで選ぶ。どちらも有効性の条件と列挙順は同じ。同点では先頭の解を選ぶ。
 
-v1 の `cost` は移動だけを表した。v2 で従来の数値を読むには `shiftCost` を使う。両モードとも出力は v2 で、音の配列と描画方法は v1 と共通。
+v1 の `cost` は移動だけを表した。v2 では移動コストを `shiftCost` で読む。運指モデルの変更により旧版と数値が一致するとは限らない。両モードとも出力は v2 で、音の配列と描画方法は v1 と共通。
 
 ## データの読み方
 
@@ -27,9 +27,44 @@ v1 の `cost` は移動だけを表した。v2 で従来の数値を読むには
 | length | 正の整数 | 音数。入力値および notes の要素数と一致する |
 | mode | 文字列 | 標準は combined、移動のみなら shift-only |
 | cost | 0以上の整数 | combined では shiftCost + repetitionCost、shift-only では shiftCost |
-| shiftCost | 0以上の整数 | 同一弦を連続して弾く各区間の手の移動回数の二乗和。弦変更と同時に手が移れば別途1点 |
+| shiftCost | 0以上の整数 | 同一弦区間ごとの課金対象移動回数の二乗和と弦変更時の課金対象移動回数の和（下記参照） |
 | repetitionCost | 0以上の整数 | 同じ (string, fret) の出現ペアすべての反復点の合計 |
 | notes | 配列 | 左から演奏順。1要素が単音1つ。重複も保持する |
+
+### shiftCost の計算方法
+
+隣接音 a, b の position が異なり、かつ finger の組が (pinky, index) でない場合だけ課金対象の移動とする。小指を支点とした人差し指の伸縮は同一弦・弦変更のどちらでも無料。移動距離ではなく回数を数える。
+
+同一弦の各最大連続区間について課金対象移動回数 m の二乗を加算し、弦変更時の課金対象移動ごとに1点を加算する。弦変更は無料でも区間を区切る。同一弦の開放弦は区間を区切らない。空列・単音は0点。
+
+| 遷移（弦, fret, finger, position） | 課金 |
+|---|---|
+| (2, 11, index, 11) → (2, 9, index, 9) | あり |
+| (2, 13, pinky, 11) → (2, 10, index, 10) | なし |
+| (2, 13, pinky, 11) → (3, 10, index, 10) | なし（区間は区切る） |
+| (2, 11, index, 11) → (3, 0, openString, 8) | 1点 |
+
+最後の例はコスト計算単体の例であり、現在の20割り当ての有効フレーズではない。
+
+```python
+def shift_cost(notes):
+    total = moves = 0
+    for a, b in zip(notes, notes[1:]):
+        charged = (
+            a["position"] != b["position"]
+            and (a["finger"], b["finger"]) != ("pinky", "index")
+        )
+        if a["string"] != b["string"]:
+            total += moves ** 2 + int(charged)
+            moves = 0
+        elif charged:
+            moves += 1
+    return total + moves ** 2
+```
+
+この規則はリリース v0.1.0 の実装に既に含まれていた。旧仕様書には伸縮免除の記述が欠けていた。JSON形式・評価関数・version は変更しない。
+
+### repetitionCost
 
 反復点は出現した音順の差が1〜2なら3点、3〜4なら2点、5以上なら1点。間に別の弦が入っても数える。指やポジションは無視する。例えば2、4、8音目に同じ場所を使うと、差が2、6、4の3組で 3 + 1 + 2 = 6 点になる。
 
@@ -60,3 +95,5 @@ Lean の完全性と最適性の証明は生成結果まで。JSON への変換�
 ## 出力テスト
 
 ビルド後にリポジトリのルートで `python3 tests/test_guitar_json.py` を実行する。c11 の11・13・15音について音数・弦・運指・音程・コスト内訳を検査し、13・15音で両モードを比較する。あわせて、解なしと引数不正の終了コードも確認する。
+
+CIでは生成済みの全20件について、アップロード前に `python3 tests/test_guitar_json.py --directory generated-json` を実行し、notesから独立に再計算した shiftCost、repetitionCost、cost を照合する。リリースZIPを展開したディレクトリにも同じ検査を実行できる。
