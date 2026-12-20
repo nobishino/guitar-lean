@@ -42,7 +42,7 @@ v3 は v2 から mode、cost、shiftCost、repetitionCost を削除した非互�
 | finger | 文字列 | index は人差し指、pinky は薬指・小指をまとめた区分、openString は開放弦 |
 | position | 正の整数 | 人差し指の基準フレット。TABの数字には fret を使う |
 
-index は fret = position、pinky は fret = position + 2 または + 3。openString は fret = 0 で、現在の20割り当てには出現しない。チューニングは1弦から E4、B3、G3、D3、A2、E2。音価、拍子、テンポ、奏法記号は含まない。
+index は fret = position、pinky は fret = position + 2 または + 3。openString は fret = 0、手の位置は1〜19。B♭の20割り当てには出現しない。チューニングは1弦から E4、B3、G3、D3、A2、E2。音価、拍子、テンポ、奏法記号は含まない。
 
 ## AIに渡す描画指示
 

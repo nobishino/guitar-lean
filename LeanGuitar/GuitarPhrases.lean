@@ -389,11 +389,11 @@ structure FingeredNote where
   hand : HandState
   deriving DecidableEq, Repr
 
-/-- 【仕様1a】1音を指定の手の状態で弾ける条件。人差し指は基準位置、薬指・小指はそこから2または3フレット先、開放弦は0フレット。 -/
+/-- 【仕様1a】1音を指定の手の状態で弾ける条件。人差し指は基準位置、薬指・小指はそこから2または3フレット先、開放弦は0フレットで、手の位置は探索と同じ1〜19。 -/
 def FitsHand (n : FingeredNote) : Prop :=
   0 < n.hand.position ∧
   (match n.finger with
-  | .openString => n.note.fret = 0
+  | .openString => n.note.fret = 0 ∧ n.hand.position ≤ 19
   | .index => n.note.fret = n.hand.position
   | .pinky => n.note.fret = n.hand.position + 2 ∨
               n.note.fret = n.hand.position + 3)
