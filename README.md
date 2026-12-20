@@ -514,8 +514,8 @@ python3 tests/test_render_phrase.py
 隣のスケール音までは最大3半音。つまりこの2条件だけで弦飛びは起こりません。これを Lean で書いたのが [no_string_skip](LeanGuitar/GuitarPhrases.lean#L99-L124) です。
 
 ```lean
-theorem no_string_skip (a b : Note)
-    (h03 : AdjacentScaleNotes a b)
+theorem no_string_skip (key : Key) (a b : Note)
+    (h03 : AdjacentScaleNotes key a b)
     (h08 : SmallFretStep a b) : NoStringSkip a b :=
   no_skip_of_bounds a b (adjacent_pitch_bound a b h03) h08
 ```
