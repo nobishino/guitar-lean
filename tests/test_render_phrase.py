@@ -1,9 +1,10 @@
 """tools/render_phrase.py の出力テスト。
 
 docs/guitar-json.md の「AIに渡す描画指示」の通り、SVG に埋め込んだ data 属性
-ではなく、実際に描画された文字とその座標から string/fret/finger/position を
+ではなく、実際に描画された文字とその座標から string/fret を
 復元し、元の JSON v3 の notes と順序を含めて照合する。
 """
+import xml.etree.ElementTree as ET
 import json
 import re
 import subprocess
@@ -19,7 +20,6 @@ FIXTURES = ROOT / "tests" / "fixtures" / "phrases"
 
 TEXT_RE = re.compile(r'<text x="([-0-9.]+)" y="([-0-9.]+)"[^>]*>([^<]*)</text>')
 CIRCLE_RE = re.compile(r'<circle cx="([-0-9.]+)" cy="([-0-9.]+)" r="([-0-9.]+)"[^>]*stroke="([^"]+)"')
-RECT_RE = re.compile(r'<rect x="([-0-9.]+)" y="([-0-9.]+)" width="([-0-9.]+)" height="([-0-9.]+)"[^>]*fill="([^"]+)"')
 
 STRING_ROW_Y = {s: rp.STRING_TOP + (s - 1) * rp.STRING_ROW_H for s in range(1, 7)}
 
@@ -41,8 +41,7 @@ def circles(svg):
 
 
 def recover_tab_notes(svg):
-    """TAB 部分の実テキストと座標から (string, fret, finger, position) を列ごとに復元する。"""
-    finger_by_label = {v: k for k, v in rp.FINGER_LABELS.items()}
+    """TAB 部分の実テキストと座標から (string, fret) を列ごとに復元する。"""
 
     fret_cells = []  # (x, string, fret)
     for x, y, t in texts(svg):
@@ -51,41 +50,21 @@ def recover_tab_notes(svg):
                 fret_cells.append((x, s, int(t)))
     fret_cells.sort(key=lambda e: e[0])
 
-    finger_cells = {}
-    position_cells = {}
-    for x, y, t in texts(svg):
-        if abs(y - (rp.FINGER_ROW_Y + 2)) < 0.5 and t in finger_by_label:
-            finger_cells[round(x, 1)] = finger_by_label[t]
-        if abs(y - (rp.POSITION_ROW_Y + 1)) < 0.5 and t.isdigit():
-            position_cells[round(x, 1)] = int(t)
-
-    finger_xs = sorted(finger_cells)
-    position_xs = sorted(position_cells)
-    assert len(finger_xs) == len(fret_cells) == len(position_xs), (len(finger_xs), len(fret_cells), len(position_xs))
-
-    notes = []
-    for (x, string, fret), fx, px in zip(fret_cells, finger_xs, position_xs):
-        notes.append({
-            "string": string,
-            "fret": fret,
-            "finger": finger_cells[fx],
-            "position": position_cells[px],
-        })
-    return notes
+    return [(s, f) for _, s, f in fret_cells]
 
 
 def test_tab_round_trip_bb():
     data = load("bb_c11_11.json")
     svg = rp.render_svg(data, "bb", "bb_c11_11.json")
     recovered = recover_tab_notes(svg)
-    assert recovered == data["notes"]
+    assert recovered == [(n["string"], n["fret"]) for n in data["notes"]]
 
 
 def test_tab_round_trip_e_open_string():
     data = load("e_c11_openstring_19.json")
     svg = rp.render_svg(data, "e", "e_c11_openstring_19.json")
     recovered = recover_tab_notes(svg)
-    assert recovered == data["notes"]
+    assert recovered == [(n["string"], n["fret"]) for n in data["notes"]]
 
 
 def test_tab_root_circles_match_pitch_class():
@@ -107,26 +86,33 @@ def test_neck_covers_all_scale_tones_and_extends_beyond_15f():
     assert fret_max > 15  # このフィクスチャは15F超を含む
 
     played = {(n["string"], n["fret"]) for n in data["notes"]}
-    neck_dot_r6 = [(round(float(cx)), round(float(cy))) for cx, cy in
-                   re.findall(r'<circle cx="([-0-9.]+)" cy="([-0-9.]+)" r="6" fill="[^"]+"/>', svg)]
-    all_texts = texts(svg)
+    elements = list(ET.fromstring(svg))
+    dots, rings, digits = {}, {}, {}
+    for i, el in enumerate(elements):
+        if el.tag.endswith("}circle") and el.get("r") in ("6", "16"):
+            xy = float(el.get("cx")), float(el.get("cy"))
+            target = dots if el.get("r") == "6" else rings
+            assert xy not in target
+            target[xy] = i
+        elif el.tag.endswith("}text") and el.text.isdigit() and float(el.get("y")) >= rp.NECK_STRING_TOP:
+            xy = float(el.get("x")), float(el.get("y")) - 7
+            assert xy not in digits
+            digits[xy] = (int(el.text), i)
 
-    # 指板図の弦ごとの y 座標は render_neck と同じ式 (NECK_TOP を top として渡した場合) になる。
-    string_top = rp.NECK_STRING_TOP
     for s in range(1, 7):
-        y = string_top + (s - 1) * rp.NECK_ROW_H
-        for f in range(0, fret_max + 1):
-            pitch = rp.TUNING[s] + f
-            pc = pitch % 12
-            if pc not in scale_pcs:
-                continue
-            if (s, f) in played:
-                # 使用した位置は数字に置換され、点は出ない。
-                found = [t for (x, ty, t) in all_texts if abs(ty - (y + 7)) < 0.5 and t == str(f)]
-                assert found, (s, f)
-            else:
-                found_dot = any(abs(cy - y) < 0.5 for cx, cy in neck_dot_r6)
-                assert found_dot, (s, f)
+        y = rp.NECK_STRING_TOP + (s - 1) * rp.NECK_ROW_H
+        for f in range(fret_max + 1):
+            x = rp.MARGIN_X + (rp.NUT_W + (f - 0.5) * rp.FRET_W if f else rp.NUT_W / 2)
+            xy = x, y
+            pc = (rp.TUNING[s] + f) % 12
+            used = (s, f) in played
+            assert (xy in dots) == (pc in scale_pcs and not used)
+            assert (xy in digits) == used
+            if used:
+                assert digits[xy][0] == f
+            assert (xy in rings) == (pc == rp.ROOTS[root]["pc"])
+            if xy in rings:
+                assert rings[xy] > (digits[xy][1] if used else dots[xy])
 
 
 def test_duplicate_positions_collapse_to_single_neck_digit():
@@ -139,21 +125,14 @@ def test_duplicate_positions_collapse_to_single_neck_digit():
         assert len(matches) == 1, (fret, matches)
 
 
-def test_position_change_highlighted():
-    data = load("bb_c11_11.json")
+def test_compact_tab():
     svg = svg_for("bb_c11_11.json", "bb")
-    rects = [(float(x), float(y), w, h, fill) for x, y, w, h, fill in RECT_RE.findall(svg)]
-    hand_rects = [r for r in rects if abs(float(r[2]) - rp.HAND_BOX_W) < 0.1]
-    hand_rects.sort(key=lambda r: r[0])
-    # 2列ずつ(運指, 位置)が同じ背景色を持つ。
-    positions = [n["position"] for n in data["notes"]]
-    expected_changed = [i == 0 or positions[i] != positions[i - 1] for i in range(len(positions))]
-    fills_by_col = [hand_rects[2 * i][4] for i in range(len(positions))]
-    for changed, fill in zip(expected_changed, fills_by_col):
-        if changed:
-            assert fill == rp.GREEN_DARK
-        else:
-            assert fill == rp.GREEN_LIGHT
+    labels = [t for _, _, t in texts(svg)]
+    assert rp.ROOTS["bb"]["label"] in labels
+    assert not set(labels).intersection({"運指", "位置", "人", "薬/小", "開放"})
+    assert not any("c11" in t or t.endswith(" 音") for t in labels)
+    assert not any(STRING_ROW_Y[6] + 12 < y < rp.NECK_TOP - 10 for _, y, _ in texts(svg))
+    assert rp.NECK_TOP - STRING_ROW_Y[6] <= 90
 
 
 def test_invalid_inputs_are_rejected(tmp_path):

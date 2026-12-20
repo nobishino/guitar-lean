@@ -2,7 +2,7 @@
 """JSON v3 のフレーズから TAB譜・指板図の SVG を決定論的に描画する CLI。
 
 Lean の生成器・評価関数には一切触れない。入力 JSON の string/fret/finger/position
-をそのまま使って描画するだけで、音列・運指・位置を再計算したり置き換えたりしない。
+を検証し、弦とフレットを描画する。音列・運指・位置を再計算したり置き換えたりしない。
 
 使い方::
 
@@ -25,7 +25,6 @@ from pathlib import Path
 NAVY = "#162945"
 NAVY_LIGHT = "#577087"
 GREEN_DARK = "#00796e"
-GREEN_LIGHT = "#e8f5f2"
 WHITE = "#ffffff"
 FONT_FAMILY = "Noto Sans CJK JP, Hiragino Sans, Meiryo, sans-serif"
 
@@ -38,13 +37,9 @@ STRING_TOP = 163
 FRET_BOX_W = 46
 FRET_BOX_H = 34
 NAME_ROW_Y = 118
-FINGER_ROW_Y = 417
-POSITION_ROW_Y = 473
-HAND_BOX_W = 68
-HAND_BOX_H = 45
-TAB_BOTTOM = 505
+TAB_BOTTOM = STRING_TOP + 5 * STRING_ROW_H + 26
 
-NECK_TOP = TAB_BOTTOM + 70
+NECK_TOP = TAB_BOTTOM + 48
 NECK_LABEL_Y = NECK_TOP + 26
 NECK_STRING_TOP = NECK_TOP + 55
 NECK_ROW_H = 46
@@ -56,7 +51,6 @@ MIN_FRET_MAX = 15
 TUNING = {1: 64, 2: 59, 3: 55, 4: 50, 5: 45, 6: 40}
 STRING_LABELS = {1: "E", 2: "B", 3: "G", 4: "D", 5: "A", 6: "E"}
 
-FINGER_LABELS = {"index": "人", "pinky": "薬/小", "openString": "開放"}
 
 # マイナーペンタトニックの音名表。キーはルートからの半音、値は (音名, ルートからの文字表記)
 ROOTS = {
@@ -168,14 +162,12 @@ def note_name(pitch: int, root_key: str) -> str:
 
 # --- TAB 描画 ---------------------------------------------------------------
 
-def render_tab(notes, root_key: str, config: str, length: int) -> tuple[list[str], int]:
+def render_tab(notes, root_key: str) -> tuple[list[str], int]:
     root_pc = ROOTS[root_key]["pc"]
     width = TAB_LEFT + len(notes) * COL_W + MARGIN_X
     elems = []
     elems.append(f'<text x="{MARGIN_X}" y="57" font-size="32" fill="{NAVY}" '
                   f'font-weight="700" text-anchor="start">{esc(ROOTS[root_key]["label"])}</text>')
-    elems.append(f'<text x="{width - MARGIN_X}" y="55" font-size="21" fill="{GREEN_DARK}" '
-                  f'font-weight="700" text-anchor="end">{esc(config)}     /     {length} 音</text>')
     elems.append(f'<rect x="{MARGIN_X}" y="84" width="{width - 2 * MARGIN_X}" height="2" fill="{NAVY}"/>')
 
     label_x = TAB_LEFT - 72
@@ -188,14 +180,10 @@ def render_tab(notes, root_key: str, config: str, length: int) -> tuple[list[str
 
     elems.append(f'<text x="{label_x}" y="{NAME_ROW_Y}" font-size="16" fill="{NAVY}" '
                  f'font-weight="500" text-anchor="middle">音名</text>')
-    elems.append(f'<text x="{label_x}" y="{FINGER_ROW_Y}" font-size="18" fill="{NAVY}" '
-                 f'font-weight="700" text-anchor="middle">運指</text>')
-    elems.append(f'<text x="{label_x}" y="{POSITION_ROW_Y}" font-size="18" fill="{NAVY}" '
-                 f'font-weight="700" text-anchor="middle">位置</text>')
 
     for i, n in enumerate(notes):
         cx = TAB_LEFT + i * COL_W + COL_W // 2
-        string, fret, finger, position = n["string"], n["fret"], n["finger"], n["position"]
+        string, fret = n["string"], n["fret"]
         pitch = TUNING[string] + fret
         is_root = pitch % 12 == root_pc
         y = STRING_TOP + (string - 1) * STRING_ROW_H
@@ -211,17 +199,6 @@ def render_tab(notes, root_key: str, config: str, length: int) -> tuple[list[str
         elems.append(f'<text x="{cx}" y="{y + 10}" font-size="29" fill="{NAVY}" '
                      f'font-weight="700" text-anchor="middle">{fret}</text>')
 
-        changed = i == 0 or position != notes[i - 1]["position"]
-        bg = GREEN_DARK if changed else GREEN_LIGHT
-        fg = WHITE if changed else GREEN_DARK
-        elems.append(f'<rect x="{cx - HAND_BOX_W / 2:.1f}" y="{FINGER_ROW_Y - 30}" width="{HAND_BOX_W}" '
-                     f'height="{HAND_BOX_H}" rx="9" fill="{bg}"/>')
-        elems.append(f'<text x="{cx}" y="{FINGER_ROW_Y + 2}" font-size="19" fill="{fg}" '
-                     f'font-weight="500" text-anchor="middle">{esc(FINGER_LABELS[finger])}</text>')
-        elems.append(f'<rect x="{cx - HAND_BOX_W / 2:.1f}" y="{POSITION_ROW_Y - 31}" width="{HAND_BOX_W}" '
-                     f'height="{HAND_BOX_H}" rx="9" fill="{bg}"/>')
-        elems.append(f'<text x="{cx}" y="{POSITION_ROW_Y + 1}" font-size="23" fill="{fg}" '
-                     f'font-weight="700" text-anchor="middle">{position}</text>')
     return elems, width
 
 
@@ -272,25 +249,25 @@ def render_neck(notes, root_key: str, width: int, top: int) -> tuple[list[str], 
             cx = col_x(f)
             is_root = pc == root_pc
             is_played = (s, f) in played
-            if is_root:
-                elems.append(f'<circle cx="{cx:.1f}" cy="{y}" r="16" fill="none" '
-                             f'stroke="{GREEN_DARK}" stroke-width="2.2"/>')
             if is_played:
                 elems.append(f'<rect x="{cx - 15:.1f}" y="{y - 11}" width="30" height="22" fill="{WHITE}"/>')
                 elems.append(f'<text x="{cx:.1f}" y="{y + 7}" font-size="17" fill="{NAVY}" '
                              f'font-weight="700" text-anchor="middle">{f}</text>')
             else:
                 elems.append(f'<circle cx="{cx:.1f}" cy="{y}" r="6" fill="{GREEN_DARK}"/>')
+            # 数字の白背景が円周を隠さないように、円を最後に描く。
+            if is_root:
+                elems.append(f'<circle cx="{cx:.1f}" cy="{y}" r="16" fill="none" '
+                             f'stroke="{GREEN_DARK}" stroke-width="2.2"/>')
     bottom = string_top + 5 * NECK_ROW_H + 24
     return elems, width, bottom
 
 
 def render_svg(data: dict, root_key: str, source: str) -> str:
     root_pc = ROOTS[root_key]["pc"]
-    config, notes = validate(data, root_pc, source)
-    length = data["length"]
+    _, notes = validate(data, root_pc, source)
 
-    tab_elems, tab_width = render_tab(notes, root_key, config, length)
+    tab_elems, tab_width = render_tab(notes, root_key)
     neck_elems, width, bottom = render_neck(notes, root_key, tab_width, NECK_TOP)
     height = bottom + MARGIN_X
 
