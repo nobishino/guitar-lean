@@ -500,6 +500,19 @@ flowchart TD
 
 </details>
 
+### 他のプロジェクトから生成済みJSONを取得する
+
+CIは検証成功後、全20通りの13音の最適フレーズ（標準の combined 評価）を生成し、Actions Artifact `guitar-phrases-13` として保存します。ファイル名は `c11.json` から `c54.json` までの各有効な割り当てです。保持期間は90日です。
+
+GitHub CLIで、mainの成功したCI実行を選んで取得できます。
+
+```sh
+run_id=$(gh run list --repo nobishino/guitar-lean --workflow ci.yml --branch main --event push --status success --limit 1 --json databaseId --jq '.[0].databaseId')
+gh run download "$run_id" --repo nobishino/guitar-lean --name guitar-phrases-13 --dir generated-json
+```
+
+別リポジトリのCIから取得する場合は、対象リポジトリのActions読み取り権限を持つトークンを使用してください。再現性が必要なら実行IDを固定してください。Artifactは永続配布URLではなく、期限切れ後は再生成が必要です。
+
 ## 検証
 
 Lean の警告もエラーとして確認し、Python 3 で実行結果を検査します。
