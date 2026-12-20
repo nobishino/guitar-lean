@@ -27,19 +27,15 @@ def noteJson (f : FingeredNote) : Json :=
     ("finger", toJson (fingerName f.finger)),
     ("position", toJson f.hand.position)]
 
--- 演奏順を維持し、運指とコストは GuitarOptimization の結果から直接取得する。
+-- 評価関数は生成器内部に閉じ、JSONには演奏情報だけを出す。
 def objective (shiftOnly : Bool) : Cost :=
   if shiftOnly then shiftCost else fingeringCost
 
-def phraseJson (shiftOnly : Bool) (c : Config) (p : List FingeredNote) : Json :=
+def phraseJson (c : Config) (p : List FingeredNote) : Json :=
   Json.mkObj [
-    ("version", toJson (2 : Nat)),
+    ("version", toJson (3 : Nat)),
     ("config", toJson (configName c)),
     ("length", toJson p.length),
-    ("mode", toJson (if shiftOnly then "shift-only" else "combined")),
-    ("cost", toJson (objective shiftOnly p)),
-    ("shiftCost", toJson (shiftCost p)),
-    ("repetitionCost", toJson (repetitionCost p)),
     ("notes", Json.arr (p.map noteJson).toArray)]
 
 def usage : IO UInt32 := do
@@ -63,5 +59,5 @@ def main (args : List String) : IO UInt32 := do
     IO.eprintln s!"No valid phrase for {name} with {n} notes."
     return 1
   | some p =>
-    IO.println (phraseJson shiftOnly c p).compress
+    IO.println (phraseJson c p).compress
     return 0

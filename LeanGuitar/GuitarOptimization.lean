@@ -279,4 +279,25 @@ theorem generateOptimal_globally_minimal (cost : Cost)
     cost p ≤ cost q :=
   generateOptimal_minimal cost c length p q h (generate_complete c length q hv hl)
 
+-- 評価モデルの具体例に対する回帰検査。公開JSONの契約ではない。
+private def regressionNote (s : GuitarString) (f : Nat) (finger : Finger)
+    (pos : Nat) : FingeredNote := ⟨⟨s, f⟩, finger, ⟨pos⟩⟩
+
+example : shiftCost [regressionNote .s2 13 .pinky 11,
+    regressionNote .s2 10 .index 10] = 0 := by decide
+
+example : shiftCost [regressionNote .s2 13 .pinky 10,
+    regressionNote .s3 11 .index 11] = 0 := by decide
+
+example : shiftCost [regressionNote .s2 9 .index 9,
+    regressionNote .s2 11 .index 11, regressionNote .s2 13 .pinky 11,
+    regressionNote .s2 10 .index 10, regressionNote .s2 8 .index 8] = 4 := by decide
+
+example : shiftCost [regressionNote .s2 9 .index 9,
+    regressionNote .s2 11 .index 11, regressionNote .s2 13 .pinky 11,
+    regressionNote .s3 10 .index 10, regressionNote .s3 8 .index 8] = 2 := by decide
+
+example : repetitionCost [regressionNote .s2 9 .index 9,
+    regressionNote .s2 11 .index 11, regressionNote .s2 9 .index 9] = 3 := by decide
+
 end LeanGuitar.Optimization
