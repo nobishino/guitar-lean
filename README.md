@@ -400,11 +400,11 @@ flowchart TD
 健全性・完全性・最適性だけでは、解が存在することは保証されません。以前の運指モデルでは、20通りのうち2通りで解が存在しないという探索結果が得られました。小指を支点とする伸縮を許すようモデルを見直した結果、現在は次の定理を Lean で証明しています。
 
 ```lean
-theorem exists_13_for_all_configs (c : Config) :
-    ∃ p, ValidFingered bFlat c p ∧ p.length = 13
+theorem exists_13_for_all_keys_and_configs (key : Key) (c : Config) :
+    ∃ p, ValidFingered key c p ∧ p.length = 13
 ```
 
-[存在性の証明](LeanGuitar/GuitarPhrases.lean#L510-L513) は各割り当てについて具体的な13音の証人を構成し、`decide` で仕様を検査します。完全性と合わせると、13音を指定した生成器は全20通りで空でない結果を返すことが分かります。[PR #7](https://github.com/nobishino/guitar-lean/pull/7) でCIを通過しました。
+[存在性の証明](LeanGuitar/GuitarPhrases.lean) では、20個の形にそれぞれ通常用とナットに接する場合の運指を持たせ、キーに合わせて具体例 `example13` を組み立てます。`example13_valid` は12キー×20通りを `decide` で検査します。これで全240組に有効な13音の例が存在し、完全性から生成器もその例を列挙できると分かります。具体例自体には最小コストを要求しません。
 
 **証明の範囲**も大切です。この存在定理は、どんな音数でも解があるとは主張しません。また、JSON への書き出しは実行テストで確認しており、TAB画像への変換も含めて形式証明の範囲外です。
 
