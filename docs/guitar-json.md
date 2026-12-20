@@ -1,6 +1,6 @@
 # ギターフレーズ JSON v3
 
-[GuitarOptimization](../LeanGuitar/GuitarOptimization.lean) の `generateOptimal` が選んだ運指付きフレーズを [GuitarJson.lean](../GuitarJson.lean) で書き出す。外部ライブラリは不要。
+[GuitarOptimization](../LeanGuitar/GuitarOptimization.lean) の `generateOptimal` が選んだ運指付きフレーズ、または `example13` の具体例を [GuitarJson.lean](../GuitarJson.lean) で書き出す。外部ライブラリは不要。
 
 ```sh
 lake build guitar-json
@@ -11,6 +11,17 @@ lake build guitar-json
 ビルドと実行を分けると、ビルドログがファイルに混ざらない。第1引数は `cXY`。X は開始ボックス番号（1〜5）、Y は使用する3弦のうち最も細い弦の番号（1〜4）。例えば `c11` は B1〜B3、1〜3弦。第2引数は正の音数。長さは固定していない。全候補を列挙するため、長くすると時間とメモリの消費が急増し得る。
 
 成功時は終了コード 0 で、標準出力に UTF-8 の JSON オブジェクトを1件出す。解なしは 1、引数不正は 2。いずれの失敗時も説明は標準エラーに出し、標準出力は空になる。終了コード 0 のときだけ描画に進む。
+
+## 12キーで13音の例をすぐに試す
+
+```sh
+.lake/build/bin/guitar-json c11 13 --root e --example > e-c11.json
+python3 tools/render_phrase.py --root e e-c11.json
+```
+
+`--root` は `c cs d eb e f fs g gs a bb b`（省略時は `bb`）。JSON v3の形式を保つため、生成と描画で同じキーを指定します。開放弦を含む最低位置を使います。
+
+`--example` は13音限定で、Leanで検証した具体例を返します。通常の最適化や `--shift-only` では候補を全列挙します。特に開放弦は手の位置が1〜19に分岐するため、短いフレーズでも時間やメモリが足りなくなる場合があります。まずは `--example` で確認してください。`--shift-only` との併用はできません。
 
 ## 評価方法
 

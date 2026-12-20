@@ -134,8 +134,8 @@ def validate(data, root_pc: int, source: str):
             if fret - position not in (2, 3):
                 fail(f"notes[{i}] は finger=pinky なので fret - position が2か3である必要があります")
         elif finger == "openString":
-            if fret != 0:
-                fail(f"notes[{i}] は finger=openString なので fret == 0 である必要があります")
+            if fret != 0 or position > 19:
+                fail(f"notes[{i}] は finger=openString なので fret == 0 かつ position は1〜19である必要があります")
         else:
             fail(f"notes[{i}] の finger が不明です: {finger!r}")
 
@@ -159,7 +159,7 @@ def validate(data, root_pc: int, source: str):
         elif fingers == ("index", "index"):
             if a["string"] != b["string"]:
                 fail("index から index への遷移は同じ弦である必要があります")
-        # openString を含む遷移は現行の20割り当てに出現しないため検査しない。
+        # openString 前後の位置移動は自由。
     return config, notes
 
 
