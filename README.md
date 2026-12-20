@@ -1,5 +1,7 @@
 # guitar-lean
 
+**[ギター練習フレーズ集（最新版PDF・全20フレーズ）](https://github.com/nobishino/guitar-lean/releases/latest/download/guitar-phrases-tab.pdf)**
+
 **ペンタトニックのボックスは一つずつなら下から上まで弾ける。でも、隣のボックスへ移ろうとすると、次のフレーズが浮かばない。** そんな経験はありませんか？
 
 ボックスごとに上り下りを練習していると、ソロを弾くときにも、いつもの形の端でつい折り返してしまいます。たとえば、1弦の6フレットから9フレットまで上がったとき。そのまま隣のボックスへ進むと、どんなメロディーが弾けるでしょうか。
@@ -545,7 +547,7 @@ gh run download "$run_id" --repo nobishino/guitar-lean --name guitar-phrases-13 
 
 ### バージョン付きの配布（GitHub Releases）
 
-`v*` タグを push すると、CI の検証と全20フレーズの生成が成功した後に、JSON一式を `guitar-phrases-13.zip`、TAB譜・指板図のSVG/PNG/全20ページ分のPDFを `guitar-phrases-tab.zip` として Release に公開します。どちらも既存の `guitar-phrases-13.zip` の互換性に影響しません。
+`v*` タグを push すると、CI の検証と全20フレーズの生成が成功した後に、JSON一式を `guitar-phrases-13.zip`、TAB譜・指板図のSVG/PNG/全20ページ分のPDFを `guitar-phrases-tab.zip` として Release に公開します。PDF単体も `guitar-phrases-tab.pdf` として公開します。どちらも既存の `guitar-phrases-13.zip` の互換性に影響しません。
 
 ```sh
 git switch main
