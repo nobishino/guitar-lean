@@ -74,7 +74,7 @@ flowchart TD
 
 たとえば、小指で13Fを押さえたとき、基準位置が11Fでも、次の人差し指を10Fに置けます。逆に基準位置10Fから11Fへ移ることもできます。同じ弦でも隣の弦でも、この伸縮は許容します（音の並びなど他の条件は別途満たす必要があります）。小指を支点とする伸縮であり、小指のスライドではありません。
 
-開放弦の前後には手の移動制限を設けていません。現在の20通りの指板の割り当てには開放弦が含まれないことも [allowed_nonzero](LeanGuitar/GuitarOptimization.lean#L155-L157) で証明しています。
+開放弦の前後には手の移動制限を設けていません。開放弦を鳴らす間の手の位置は1〜19とします。B♭の20通りの指板の割り当てには開放弦が含まれないことも [allowed_nonzero](LeanGuitar/GuitarOptimization.lean#L155-L157) で証明しています。
 
 **どの動きを自然と考えるかは、モデルを作る側の判断です。** 実際には別の指使いを好む人もいます。Lean が保証するのは、決めたルールを生成器が守ることです。
 
@@ -142,7 +142,7 @@ def NaturalFingering (p : List FingeredNote) : Prop :=
 
 ![B♭、D♭、E♭、F、A♭、B♭の順に3、2、2、3、2半音。両方向に進める](docs/figures/scale.svg)
 
-レギュラーチューニングで、B♭マイナーペンタトニックの**隣の音**へ上るか下ります。両端の先もオクターブをまたいで続きます。冒頭は B♭ → D♭ → E♭ → D♭。同じ音の連打や音飛ばしはできません。最初と最後は B♭ です。
+図はB♭の例です。レギュラーチューニングで、指定したキーのマイナーペンタトニックの**隣の音**へ上るか下ります。両端の先もオクターブをまたいで続きます。冒頭は B♭ → D♭ → E♭ → D♭。同じ音の連打や音飛ばしはできません。最初と最後は B♭ です。
 
 ### 3ボックスをどう数えるか
 
@@ -151,6 +151,8 @@ def NaturalFingering (p : List FingeredNote) : Prop :=
 ![1弦のB1は6と9、B2は9と11、B3は11と13フレット](docs/figures/boxes.svg)
 
 3ボックスを合わせると、各弦で4か所、3弦分で12か所です。条件は、指定した3本をすべて使い、さらに**低い側と高い側の端を少なくとも1回ずつ使う**ことです。両端は別の弦で構いません。冒頭の例では1音目の1弦6Fと8音目の2弦14Fが該当します。
+
+ルートは `Key`（Cを0とする `Fin 12`）で表します。各キーでは、B♭の基準形を3弦まとめて平行移動し、最小フレットが0〜11になるオクターブを選びます。開放弦も使います。例えばEのB1では6フレット分下げます。弦ごとに折り返すとBOXの形が崩れるため、移動量は3弦共通です。
 
 開始ボックスは5通り、弦の組は4通り。この組み合わせ20通りを [Config](LeanGuitar/GuitarPhrases.lean#L194-L257) で表します。
 
@@ -180,8 +182,8 @@ flowchart TD
 [仕様の定義](LeanGuitar/GuitarPhrases.lean#L461-L466) は「この運指付きフレーズが条件を満たす」という主張を表します。ここでいう「有効」は、図の左側と右側の両方を満たすという意味です。
 
 ```lean
-def ValidFingered (c : Config) (p : List FingeredNote) : Prop :=
-  ValidPhraseFor c (p.map FingeredNote.note) ∧ NaturalFingering p
+def ValidFingered (key : Key) (c : Config) (p : List FingeredNote) : Prop :=
+  ValidPhraseFor key c (p.map FingeredNote.note) ∧ NaturalFingering p
 ```
 
 `p.map FingeredNote.note` は運指付きの各音から弦とフレットを取り出した列。`∧` は「かつ」です。左で音の並び、右で指と手の動きを確認します。
@@ -201,8 +203,8 @@ flowchart TD
 たとえば途中の指使いがすべて自然でも、最後まで2本の弦しか使わなければ検査で落ちます。実際の [generate](LeanGuitar/GuitarPhrases.lean#L495-L496) には、この最終検査が1行で書かれています。
 
 ```lean
-def generate (c : Config) (length : Nat) : List (List FingeredNote) :=
-  (search c length []).filter fun p => decide (ValidFingered c p)
+def generate (key : Key) (c : Config) (length : Nat) : List (List FingeredNote) :=
+  (search key c length []).filter fun p => decide (ValidFingered key c p)
 ```
 
 `filter` は条件に合うものだけを残す操作です。だから出力リストに入っているフレーズは必ず `ValidFingered` を満たします。これを**健全性**と呼び、[generate_sound](LeanGuitar/GuitarPhrases.lean#L499-L503) で証明しています。
@@ -210,18 +212,18 @@ def generate (c : Config) (length : Nat) : List (List FingeredNote) :=
 では、冒頭で約束した「生成されたフレーズは自然な運指を持つ」という定理を読んでみましょう。[証明は最後の1行](LeanGuitar/GuitarPhrases.lean#L506-L508)です。
 
 ```lean
-theorem generated_phrase_playable (c : Config) (p : List FingeredNote)
-    (length : Nat) (h : p ∈ generate c length) : NaturalFingering p :=
-  (generate_sound c p length h).2
+theorem generated_phrase_playable (key : Key) (c : Config) (p : List FingeredNote)
+    (length : Nat) (h : p ∈ generate key c length) : NaturalFingering p :=
+  (generate_sound key c p length h).2
 ```
 
 | 書き方 | 読み方 |
 |---|---|
 | `theorem generated_phrase_playable` | これから証明する定理の名前 |
 | `c`、`p`、`length` | 指板の割り当て、運指付きフレーズ、指定音数 |
-| `h : p ∈ generate c length` | p が生成結果に含まれるという証拠を h と呼ぶ |
+| `h : p ∈ generate key c length` | p が生成結果に含まれるという証拠を h と呼ぶ |
 | `NaturalFingering p` | 証明したい結論。p の運指は自然である |
-| `(generate_sound c p length h).2` | 健全性の証明から、2つ目の条件の証明を取り出す |
+| `(generate_sound key c p length h).2` | 健全性の証明から、2つ目の条件の証明を取り出す |
 
 ```mermaid
 flowchart TD
@@ -262,7 +264,7 @@ flowchart TD
 
 ![手の位置は6、9、9、9と続き、2弦で9、9、11、11、11。3弦と最後の2弦も11。各区間のコストは1、1、0、0](docs/figures/runs.svg)
 
-現在の20通りでは、**同じ弦を続けて弾く区間ごとに、ポジション移動回数を二乗して合計**します。最初に手を置く動作は数えません。また、小指側から人差し指への伸縮は、基準位置が変わっても移動回数に含めません（`chargedShift`）。
+B♭の20通りでは、**同じ弦を続けて弾く区間ごとに、ポジション移動回数を二乗して合計**します。最初に手を置く動作は数えません。また、小指側から人差し指への伸縮は、基準位置が変わっても移動回数に含めません（`chargedShift`）。
 
 - 1弦で 6 → 9 が1回。2弦で 9 → 11 が1回。3弦と最後の2弦では移動なし。合計は **1² + 1² + 0² + 0² = 2** です。
 - 一度ほかの弦へ移ったら、元の弦に戻っても新しい区間として数えます。
@@ -351,12 +353,12 @@ import LeanGuitar.GuitarOptimization
 open LeanGuitar.Optimization
 
 -- 標準の採点で選ぶ
-#check generateOptimal fingeringCost
+#check generateOptimal LeanGuitar.Fretboard.bFlat fingeringCost
 -- 移動点だけで選ぶ
-#check generateOptimal shiftCost
+#check generateOptimal LeanGuitar.Fretboard.bFlat shiftCost
 ```
 
-どちらも [generateOptimal](LeanGuitar/GuitarOptimization.lean#L136-L138) に評価関数を1つ渡した形です。残る引数は指板の割り当てと音数です。`#check` は式の型を表示します。どちらも同じ型になることを確かめられます。
+どちらも [generateOptimal](LeanGuitar/GuitarOptimization.lean#L136-L138) にキーと評価関数を渡した形です。残る引数は指板の割り当てと音数です。`#check` は式の型を表示します。どちらも同じ型になることを確かめられます。
 
 候補を漏れなく列挙する証明には点数が登場しません。候補から最小のものを選ぶ証明も、自然数の大小を比較できれば成り立ちます。だから、今後新しい採点方法を考えても、次の定理の `cost` にその関数を渡せます。
 
@@ -365,12 +367,12 @@ open LeanGuitar.Optimization
 次が [最小性の定理の全文](LeanGuitar/GuitarOptimization.lean#L275-L280) です。`p` を生成器が選んだ解、`q` を自分で考えた別の候補だと思って読んでください。
 
 ```lean
-theorem generateOptimal_globally_minimal (cost : Cost)
+theorem generateOptimal_globally_minimal (key : Key) (cost : Cost)
     (c : Config) (length : Nat) (p q : List FingeredNote)
-    (h : generateOptimal cost c length = some p)
-    (hv : ValidFingered c q) (hl : q.length = length) :
+    (h : generateOptimal key cost c length = some p)
+    (hv : ValidFingered key c q) (hl : q.length = length) :
     cost p ≤ cost q :=
-  generateOptimal_minimal cost c length p q h (generate_complete c length q hv hl)
+  generateOptimal_minimal key cost c length p q h (generate_complete key c length q hv hl)
 ```
 
 | Lean の記号 | ギターの例で読むと |
@@ -399,7 +401,7 @@ flowchart TD
 
 ```lean
 theorem exists_13_for_all_configs (c : Config) :
-    ∃ p, ValidFingered c p ∧ p.length = 13
+    ∃ p, ValidFingered bFlat c p ∧ p.length = 13
 ```
 
 [存在性の証明](LeanGuitar/GuitarPhrases.lean#L510-L513) は各割り当てについて具体的な13音の証人を構成し、`decide` で仕様を検査します。完全性と合わせると、13音を指定した生成器は全20通りで空でない結果を返すことが分かります。[PR #7](https://github.com/nobishino/guitar-lean/pull/7) でCIを通過しました。

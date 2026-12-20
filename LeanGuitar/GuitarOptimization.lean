@@ -134,17 +134,17 @@ theorem cheapest_minimal (cost : Cost) (ps : List (List FingeredNote)) (p : List
         · exact ih b e hrest
 
 /-- 最適化生成器。GuitarPhrases の全候補を列挙してから最小コストを選ぶ。 -/
-def generateOptimal (cost : Cost) (c : Config) (length : Nat) : Option (List FingeredNote) :=
-  cheapest cost (generate c length)
+def generateOptimal (key : Key) (cost : Cost) (c : Config) (length : Nat) : Option (List FingeredNote) :=
+  cheapest cost (generate key c length)
 
-theorem generateOptimal_sound (cost : Cost) (c : Config) (length : Nat) (p : List FingeredNote)
-    (h : generateOptimal cost c length = some p) : ValidFingered c p :=
-  generate_sound c p length (cheapest_mem cost (generate c length) p h)
+theorem generateOptimal_sound (key : Key) (cost : Cost) (c : Config) (length : Nat) (p : List FingeredNote)
+    (h : generateOptimal key cost c length = some p) : ValidFingered key c p :=
+  generate_sound key c p length (cheapest_mem cost (generate key c length) p h)
 
-theorem generateOptimal_minimal (cost : Cost) (c : Config) (length : Nat) (p q : List FingeredNote)
-    (h : generateOptimal cost c length = some p) (hq : q ∈ generate c length) :
+theorem generateOptimal_minimal (key : Key) (cost : Cost) (c : Config) (length : Nat) (p q : List FingeredNote)
+    (h : generateOptimal key cost c length = some p) (hq : q ∈ generate key c length) :
     cost p ≤ cost q :=
-  cheapest_minimal cost (generate c length) p h q hq
+  cheapest_minimal cost (generate key c length) p h q hq
 
 -- 次の問い：全列挙を避ける枝刈りをしても最適解を失わないことをどう示すか。
 
@@ -153,11 +153,11 @@ B♭の20割り当てには開放弦がない。以下の完全性証明では�
 開放弦では手の位置から列挙時の添字を復元する。
 -/
 theorem allowed_nonzero (c : Config) :
-    (allowed c).all (fun n => decide (n.fret ≠ 0)) = true := by
+    (allowed bFlat c).all (fun n => decide (n.fret ≠ 0)) = true := by
   cases c <;> decide
 
-theorem states_complete (c : Config) (f : FingeredNote)
-    (hn : f.note ∈ allowed c) (hf : FitsHand f) : f ∈ states c := by
+theorem states_complete (key : Key) (c : Config) (f : FingeredNote)
+    (hn : f.note ∈ allowed key c) (hf : FitsHand f) : f ∈ states key c := by
   unfold states
   apply List.mem_flatMap.mpr
   refine ⟨f.note, hn, List.mem_filter.mpr ⟨?_, decide_eq_true hf⟩⟩
@@ -185,24 +185,24 @@ theorem states_complete (c : Config) (f : FingeredNote)
     simp [he]
 
 /-- 探索の局所条件を残りの音列に対して再帰的に表す。 -/
-def LocalPath (acc : List FingeredNote) : List FingeredNote → Prop
+def LocalPath (key : Key) (acc : List FingeredNote) : List FingeredNote → Prop
   | [] => True
   | b :: rest =>
     (match acc with
-     | [] => pitch b.note % 12 = 10
+     | [] => relativePitch key b.note % 12 = 0
      | a :: _ => NaturalTransition a b ∧
-         AdjacentScaleNotes bFlat a.note b.note ∧ SmallFretStep a.note b.note) ∧
-    LocalPath (b :: acc) rest
+         AdjacentScaleNotes key a.note b.note ∧ SmallFretStep a.note b.note) ∧
+    LocalPath key (b :: acc) rest
 
-theorem local_tail (acc : List FingeredNote) (p : List FingeredNote)
-    (hp : pairsOK (p.map FingeredNote.note) = true)
+theorem local_tail (key : Key) (acc : List FingeredNote) (p : List FingeredNote)
+    (hp : pairsOK key (p.map FingeredNote.note) = true)
     (hf : fingerPairs p = true)
     (hb : match acc, p with
       | _, [] => True
-      | [], b :: _ => pitch b.note % 12 = 10
+      | [], b :: _ => relativePitch key b.note % 12 = 0
       | a :: _, b :: _ => NaturalTransition a b ∧
-          AdjacentScaleNotes bFlat a.note b.note ∧ SmallFretStep a.note b.note) :
-    LocalPath acc p := by
+          AdjacentScaleNotes key a.note b.note ∧ SmallFretStep a.note b.note) :
+    LocalPath key acc p := by
   induction p generalizing acc with
   | nil => trivial
   | cons b rest ih =>
@@ -217,14 +217,14 @@ theorem local_tail (acc : List FingeredNote) (p : List FingeredNote)
         exact ih (b :: acc) hp.2 hf.2 ⟨hf.1, hp.1.1, hp.1.2.1⟩
 
 /-- 任意の許容された残り音列を探索が列挙することを長さの帰納法で示す。 -/
-theorem search_complete (c : Config) (p acc : List FingeredNote)
-    (hs : ∀ f ∈ p, f ∈ states c) (hp : LocalPath acc p) :
-    acc.reverse ++ p ∈ search c p.length acc := by
+theorem search_complete (key : Key) (c : Config) (p acc : List FingeredNote)
+    (hs : ∀ f ∈ p, f ∈ states key c) (hp : LocalPath key acc p) :
+    acc.reverse ++ p ∈ search key c p.length acc := by
   induction p generalizing acc with
   | nil => simp [search]
   | cons b rest ih =>
-    have hb : b ∈ states c := hs b (by simp)
-    have ht : ∀ f ∈ rest, f ∈ states c :=
+    have hb : b ∈ states key c := hs b (by simp)
+    have ht : ∀ f ∈ rest, f ∈ states key c :=
       fun f hf => hs f (List.mem_cons_of_mem b hf)
     -- 非空列の LocalPath は連言。右側を帰納法に、左側を分岐の証明に使う。
     have hrec := ih (b :: acc) ht (And.right hp)
@@ -237,15 +237,15 @@ theorem search_complete (c : Config) (p acc : List FingeredNote)
     · exact hrec
     · cases acc with
       | nil =>
-        exact decide_eq_true (show pitch b.note % 12 = 10 from And.left hp)
+        exact decide_eq_true (show relativePitch key b.note % 12 = 0 from And.left hp)
       | cons a _ =>
         exact decide_eq_true (show NaturalTransition a b ∧
-          AdjacentScaleNotes bFlat a.note b.note ∧ SmallFretStep a.note b.note from And.left hp)
+          AdjacentScaleNotes key a.note b.note ∧ SmallFretStep a.note b.note from And.left hp)
 
 /-- 仕様を満たす指定長のフレーズは必ず生成される。 -/
-theorem generate_complete (c : Config) (length : Nat) (p : List FingeredNote)
-    (hv : ValidFingered c p) (hl : p.length = length) :
-    p ∈ generate c length := by
+theorem generate_complete (key : Key) (c : Config) (length : Nat) (p : List FingeredNote)
+    (hv : ValidFingered key c p) (hl : p.length = length) :
+    p ∈ generate key c length := by
   have hm := hv.1
   have hf := hv.2
   unfold ValidPhraseFor checkPhrase at hm
@@ -256,31 +256,31 @@ theorem generate_complete (c : Config) (length : Nat) (p : List FingeredNote)
   unfold coverage at hc
   unfold directionalOK at hd
   simp only [Bool.and_eq_true] at hc hd
-  have hs : ∀ f ∈ p, f ∈ states c := by
+  have hs : ∀ f ∈ p, f ∈ states key c := by
     intro f h
-    apply states_complete c f
+    apply states_complete key c f
     · exact of_decide_eq_true (List.all_eq_true.mp hc.1.1.1.2
         f.note (List.mem_map.mpr ⟨f, h, rfl⟩))
     · exact of_decide_eq_true (List.all_eq_true.mp hf.1 f h)
-  have hp : LocalPath [] p := by
-    apply local_tail [] p hd.1.1.2 hf.2
+  have hp : LocalPath key [] p := by
+    apply local_tail key [] p hd.1.1.2 hf.2
     cases p with
     | nil => trivial
     | cons a rest =>
       exact of_decide_eq_true hd.1.1.1
-  have h := search_complete c p [] hs hp
+  have h := search_complete key c p [] hs hp
   unfold generate
   apply List.mem_filter.mpr
   refine ⟨?_, decide_eq_true hv⟩
   simpa [hl] using h
 
 /-- 仕様全体に対する最適性。列挙候補に限定しない。 -/
-theorem generateOptimal_globally_minimal (cost : Cost)
+theorem generateOptimal_globally_minimal (key : Key) (cost : Cost)
     (c : Config) (length : Nat) (p q : List FingeredNote)
-    (h : generateOptimal cost c length = some p)
-    (hv : ValidFingered c q) (hl : q.length = length) :
+    (h : generateOptimal key cost c length = some p)
+    (hv : ValidFingered key c q) (hl : q.length = length) :
     cost p ≤ cost q :=
-  generateOptimal_minimal cost c length p q h (generate_complete c length q hv hl)
+  generateOptimal_minimal key cost c length p q h (generate_complete key c length q hv hl)
 
 -- 評価モデルの具体例に対する回帰検査。公開JSONの契約ではない。
 private def regressionNote (s : GuitarString) (f : Nat) (finger : Finger)
