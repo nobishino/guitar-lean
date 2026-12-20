@@ -100,3 +100,34 @@ jobs:
           TAG: ${{ github.ref_name }}
         run: |
           gh release create "$TAG" guitar-phrases-13.zip guitar-phrases-tab.zip generated-tab/guitar-phrases-tab.pdf --verify-tag --generate-notes
+
+  publish-pages:
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    needs: release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    concurrency:
+      group: github-pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/configure-pages@v5
+      - uses: actions/download-artifact@v4
+        with:
+          name: guitar-phrases-tab
+          path: generated-tab
+      - name: Prepare PDF for browser viewing
+        run: |
+          mkdir -p public
+          cp generated-tab/guitar-phrases-tab.pdf public/
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: public
+      - name: Deploy PDF to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
