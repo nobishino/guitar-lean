@@ -53,18 +53,29 @@ TUNING = {1: 64, 2: 59, 3: 55, 4: 50, 5: 45, 6: 40}
 STRING_LABELS = {1: "E", 2: "B", 3: "G", 4: "D", 5: "A", 6: "E"}
 
 
-# マイナーペンタトニックの音名表。キーはルートからの半音、値は (音名, ルートからの文字表記)
+# C=0 の順。音名は短3度、完全4度、完全5度、短7度の綴りを保つ。
+SPELLINGS = {
+    "c":  "C E♭ F G B♭",
+    "cs": "C♯ E F♯ G♯ B",
+    "d":  "D F G A C",
+    "eb": "E♭ G♭ A♭ B♭ D♭",
+    "e":  "E G A B D",
+    "f":  "F A♭ B♭ C E♭",
+    "fs": "F♯ A B C♯ E",
+    "g":  "G B♭ C D F",
+    "gs": "G♯ B C♯ D♯ F♯",
+    "a":  "A C D E G",
+    "bb": "B♭ D♭ E♭ F A♭",
+    "b":  "B D E F♯ A",
+}
 ROOTS = {
-    "bb": {
-        "pc": 10,
-        "label": "B♭ マイナーペンタトニック",
-        "names": {10: "B♭", 1: "D♭", 3: "E♭", 5: "F", 8: "A♭"},
-    },
-    "e": {
-        "pc": 4,
-        "label": "E マイナーペンタトニック",
-        "names": {4: "E", 7: "G", 9: "A", 11: "B", 2: "D"},
-    },
+    key: {
+        "pc": pc,
+        "label": names.split()[0] + " マイナーペンタトニック",
+        "names": {(pc + step) % 12: name
+                  for step, name in zip((0, 3, 5, 7, 10), names.split(), strict=True)},
+    }
+    for pc, (key, names) in enumerate(SPELLINGS.items())
 }
 
 CONFIG_RE = re.compile(r"^c([1-5])([1-4])$")

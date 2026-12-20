@@ -67,20 +67,28 @@ example : pitch endNote = 58 := by decide
 example : startNote ≠ endNote := by decide
 example : pitch startNote = pitch endNote := by decide
 
+/-- C を 0 とするルートのピッチクラス。 -/
+abbrev Key := Fin 12
+
+def bFlat : Key := 10
+
+/-- ルートからの相対半音数。オクターブを残して歩数の計算にも用いる。 -/
+def relativePitch (key : Key) (n : Note) : Int := pitch n - key.val
+
 /- 条件03を表す Prop（命題）。
-   B♭, D♭, E♭, F, A♭ の順に循環する。
+   例として B♭ では B♭, D♭, E♭, F, A♭ の順に循環する。
    上行の隣接音を先に定義し、下行は引数を交換する。
    音高の差だけでなく、出発音の音名も確認する。 -/
-def AscendingAdjacent (a b : Note) : Prop :=
-  (pitch a % 12 = 10 ∧ pitch b = pitch a + 3) ∨
-  (pitch a % 12 = 1 ∧ pitch b = pitch a + 2) ∨
-  (pitch a % 12 = 3 ∧ pitch b = pitch a + 2) ∨
-  (pitch a % 12 = 5 ∧ pitch b = pitch a + 3) ∨
-  (pitch a % 12 = 8 ∧ pitch b = pitch a + 2)
+def AscendingAdjacent (key : Key) (a b : Note) : Prop :=
+  (relativePitch key a % 12 = 0 ∧ pitch b = pitch a + 3) ∨
+  (relativePitch key a % 12 = 3 ∧ pitch b = pitch a + 2) ∨
+  (relativePitch key a % 12 = 5 ∧ pitch b = pitch a + 2) ∨
+  (relativePitch key a % 12 = 7 ∧ pitch b = pitch a + 3) ∨
+  (relativePitch key a % 12 = 10 ∧ pitch b = pitch a + 2)
 
 /- 上行または下行の隣接関係を表す Prop。 -/
-def AdjacentScaleNotes (a b : Note) : Prop :=
-  AscendingAdjacent a b ∨ AscendingAdjacent b a
+def AdjacentScaleNotes (key : Key) (a b : Note) : Prop :=
+  AscendingAdjacent key a b ∨ AscendingAdjacent key b a
 
 /- 条件08を表す Prop。フレット差の絶対値が3以内であることを、
    整数の差の上下限として表現する。 -/
@@ -97,8 +105,8 @@ def NoStringSkip (a b : Note) : Prop :=
 /- 補足：条件03から音高差の上限を取り出す。
    omega は整数の線形算術を証明する標準タクティク。
    各選言のどの枝でも結論が成り立つことを確認する。 -/
-theorem adjacent_pitch_bound (a b : Note)
-    (h : AdjacentScaleNotes a b) :
+theorem adjacent_pitch_bound (key : Key) (a b : Note)
+    (h : AdjacentScaleNotes key a b) :
     -3 ≤ pitch b - pitch a ∧ pitch b - pitch a ≤ 3 := by
   unfold AdjacentScaleNotes AscendingAdjacent at h
   omega
@@ -116,10 +124,10 @@ theorem no_skip_of_bounds (a b : Note)
     omega
 
 -- 条件03と08から条件07を導く。条件07自体は仮定しない。
-theorem no_string_skip (a b : Note)
-    (h03 : AdjacentScaleNotes a b)
+theorem no_string_skip (key : Key) (a b : Note)
+    (h03 : AdjacentScaleNotes key a b)
     (h08 : SmallFretStep a b) : NoStringSkip a b :=
-  no_skip_of_bounds a b (adjacent_pitch_bound a b h03) h08
+  no_skip_of_bounds a b (adjacent_pitch_bound key a b h03) h08
 
 #check no_string_skip
 
@@ -160,34 +168,36 @@ def NoDoubleMove (a b c : Note) : Prop :=
      stringNumber b.guitarString < stringNumber a.guitarString)
 
 -- 段階4：半音番号をスケール上の歩数に写す。
-def scaleIndex (n : Note) : Int := (5 * (pitch n - 10) + 1) / 12
+def scaleIndex (key : Key) (n : Note) : Int := (5 * relativePitch key n + 1) / 12
 
-theorem scale_step (a b : Note) (h : AdjacentScaleNotes a b) :
-    scaleIndex b = scaleIndex a + 1 ∨ scaleIndex b = scaleIndex a - 1 := by
+theorem scale_step (key : Key) (a b : Note) (h : AdjacentScaleNotes key a b) :
+    scaleIndex key b = scaleIndex key a + 1 ∨ scaleIndex key b = scaleIndex key a - 1 := by
   unfold AdjacentScaleNotes AscendingAdjacent at h
   unfold scaleIndex
+  unfold relativePitch at h ⊢
   omega
 
-inductive Walk : Nat → Note → Note → Prop where
-  | zero (a : Note) : Walk 0 a a
+inductive Walk (key : Key) : Nat → Note → Note → Prop where
+  | zero (a : Note) : Walk key 0 a a
   | step {k : Nat} {a b c : Note} :
-      Walk k a b → AdjacentScaleNotes b c → Walk (k+1) a c
+      Walk key k a b → AdjacentScaleNotes key b c → Walk key (k+1) a c
 
-theorem walk_bound {k : Nat} {a b : Note} (h : Walk k a b) :
-    -(k : Int) ≤ scaleIndex b - scaleIndex a ∧
-    scaleIndex b - scaleIndex a ≤ (k : Int) ∧
-    (scaleIndex b - scaleIndex a - (k : Int)) % 2 = 0 := by
+theorem walk_bound (key : Key) {k : Nat} {a b : Note} (h : Walk key k a b) :
+    -(k : Int) ≤ scaleIndex key b - scaleIndex key a ∧
+    scaleIndex key b - scaleIndex key a ≤ (k : Int) ∧
+    (scaleIndex key b - scaleIndex key a - (k : Int)) % 2 = 0 := by
   induction h with
   | zero a => simp
   | @step k a b c _ hab ih =>
-    have hs := scale_step b c hab
+    have hs := scale_step key b c hab
     omega
 
-theorem root_octaves (a b : Note) (h : Walk 12 a b)
-    (ha : pitch a % 12 = 10) (hb : pitch b % 12 = 10) :
+theorem root_octaves (key : Key) (a b : Note) (h : Walk key 12 a b)
+    (ha : relativePitch key a % 12 = 0) (hb : relativePitch key b % 12 = 0) :
     pitch b - pitch a = -24 ∨ pitch b = pitch a ∨ pitch b - pitch a = 24 := by
-  have hw := walk_bound h
+  have hw := walk_bound key h
   unfold scaleIndex at hw
+  unfold relativePitch at ha hb hw
   omega
 
 -- 段階5：20通りの割り当てを有限型にする。
@@ -257,7 +267,7 @@ def lowEdge (c : Config) : List Note :=
 def highEdge (c : Config) : List Note :=
   (requiredStrings c).map fun s => configNote c s 3
 
-instance (a b : Note) : Decidable (AdjacentScaleNotes a b) := by
+instance (key : Key) (a b : Note) : Decidable (AdjacentScaleNotes key a b) := by
   unfold AdjacentScaleNotes AscendingAdjacent
   infer_instance
 
@@ -276,7 +286,7 @@ instance (a b c : Note) : Decidable (NoDoubleMove a b c) := by
 def pairsOK (p : List Note) : Bool :=
   match p with
   | a :: b :: rest =>
-    decide (AdjacentScaleNotes a b ∧ SmallFretStep a b ∧ NoStringSkip a b) &&
+    decide (AdjacentScaleNotes bFlat a b ∧ SmallFretStep a b ∧ NoStringSkip a b) &&
       pairsOK (b :: rest)
   | _ => true
 
@@ -346,11 +356,11 @@ def narrow (c : Config) : Bool :=
 theorem all_narrow (c : Config) : narrow c = true := by
   cases c <;> decide
 
-theorem same_root_in_narrow_range (a b : Note) (h : Walk 12 a b)
-    (ha : pitch a % 12 = 10) (hb : pitch b % 12 = 10)
+theorem same_root_in_narrow_range (key : Key) (a b : Note) (h : Walk key 12 a b)
+    (ha : relativePitch key a % 12 = 0) (hb : relativePitch key b % 12 = 0)
     (hr : -24 < pitch b - pitch a ∧ pitch b - pitch a < 24) :
     pitch a = pitch b := by
-  have ho := root_octaves a b h ha hb
+  have ho := root_octaves key a b h ha hb
   omega
 
 end LeanGuitar.Phrases
@@ -487,7 +497,7 @@ def search (c : Config) : Nat → List FingeredNote → List (List FingeredNote)
       if (match acc with
           | [] => decide (pitch n.note % 12 = 10)
           | a :: _ => decide (NaturalTransition a n ∧
-              AdjacentScaleNotes a.note n.note ∧ SmallFretStep a.note n.note))
+              AdjacentScaleNotes bFlat a.note n.note ∧ SmallFretStep a.note n.note))
       then search c k (n :: acc)
       else []
 

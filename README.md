@@ -459,12 +459,12 @@ open LeanGuitar.Fretboard
 ```sh
 pip install -r tools/requirements.txt   # png/pdf変換に使う固定バージョンのcairosvgとpypdf
 python3 tools/render_phrase.py phrase.json                       # phrase.svg を同じ場所に出力
-python3 tools/render_phrase.py --root e phrase.json               # E版（ルートをEに変更）
+python3 tools/render_phrase.py --root e phrase.json               # EのJSONを描画
 python3 tools/render_phrase.py --format svg,png,pdf generated-json --out-dir generated-tab  # ディレクトリ一括処理
 ```
 
 - 第一引数はJSONファイル、またはJSONファイルを含むディレクトリ（複数指定可）。
-- `--root` は `bb`（既定値・B♭マイナーペンタトニック）と `e`（Eマイナーペンタトニック）に対応します。現行JSONにはキーやチューニングの情報がないため、CLIの既定値で補います。
+- `--root` は `c cs d eb e f fs g gs a bb b` の12種類です（既定は `bb`）。JSON v3にはキーを含めないため、入力のキーを指定してください。描画時の移調は行いません。
 - `--format` に `png` や `pdf` を含めると、[cairosvg](https://cairosvg.org/) で変換します。版を [tools/requirements.txt](tools/requirements.txt) で固定しているので、同じ環境なら同じ入力から同じ出力が得られます。CJKフォント（例: `fonts-noto-cjk`）がない環境では文字が欠けて見えますが、SVG自体のテキストと座標は変わりません。
 - JSONが [docs/guitar-json.md](docs/guitar-json.md) の仕様（version、config、length、notes の形・値・遷移規則）を満たさない場合は、標準エラーに理由を出して非ゼロ終了します。[tests/test_guitar_json.py](tests/test_guitar_json.py) の検査規則を再利用しています。
 
@@ -514,8 +514,8 @@ python3 tests/test_render_phrase.py
 隣のスケール音までは最大3半音。つまりこの2条件だけで弦飛びは起こりません。これを Lean で書いたのが [no_string_skip](LeanGuitar/GuitarPhrases.lean#L99-L124) です。
 
 ```lean
-theorem no_string_skip (a b : Note)
-    (h03 : AdjacentScaleNotes a b)
+theorem no_string_skip (key : Key) (a b : Note)
+    (h03 : AdjacentScaleNotes key a b)
     (h08 : SmallFretStep a b) : NoStringSkip a b :=
   no_skip_of_bounds a b (adjacent_pitch_bound a b h03) h08
 ```
