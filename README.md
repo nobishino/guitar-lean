@@ -513,6 +513,24 @@ gh run download "$run_id" --repo nobishino/guitar-lean --name guitar-phrases-13 
 
 別リポジトリのCIから取得する場合は、対象リポジトリのActions読み取り権限を持つトークンを使用してください。再現性が必要なら実行IDを固定してください。Artifactは永続配布URLではなく、期限切れ後は再生成が必要です。
 
+### バージョン付きの配布（GitHub Releases）
+
+`v*` タグを push すると、CI の検証と全20フレーズの生成が成功した後に、JSON一式を `guitar-phrases-13.zip` として Release に公開します。
+
+```sh
+git switch main
+git pull --ff-only
+git tag v0.1.0
+git push origin v0.1.0
+```
+
+公開後は次のURLから取得できます。
+
+- 最新版: https://github.com/nobishino/guitar-lean/releases/latest/download/guitar-phrases-13.zip
+- バージョン固定: https://github.com/nobishino/guitar-lean/releases/download/v0.1.0/guitar-phrases-13.zip
+
+再現性が必要な利用側ではバージョン固定URLを使用してください。通常のCIでは従来どおり90日間のArtifact保存のみを行います。
+
 ## 検証
 
 Lean の警告もエラーとして確認し、Python 3 で実行結果を検査します。
