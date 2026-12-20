@@ -2,6 +2,7 @@ name: Lean and JSON
 on:
   push:
     branches: [main]
+    tags: ['v*']
   pull_request:
   workflow_dispatch:
 permissions:
@@ -52,3 +53,25 @@ jobs:
           path: generated-json/*.json
           if-no-files-found: error
           retention-days: 90
+  release:
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    needs: verify
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: guitar-phrases-13
+          path: generated-json
+      - name: Package JSON
+        run: |
+          cd generated-json
+          zip ../guitar-phrases-13.zip *.json
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          gh release create "$TAG" guitar-phrases-13.zip --verify-tag --generate-notes
