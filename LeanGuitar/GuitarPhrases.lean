@@ -70,7 +70,8 @@ structure Note where
 def pitch (n : Note) : Int :=
   openPitch n.guitarString + (n.fret : Int)
 
-/- 03番の始点は5弦13フレット、終点は4弦8フレット。 -/
+/- 同じ音高を異なる弦で押さえられる例。5弦13フレットと4弦8フレットはどちらも B♭（58）。
+   Note が等しくなくても pitch が等しくなり得ることを確かめる。 -/
 def startNote : Note := ⟨.s5, 13⟩
 def endNote : Note := ⟨.s4, 8⟩
 
