@@ -540,18 +540,18 @@ python3 tests/test_render_phrase.py
 
 ```lean
 theorem no_string_skip (key : Key) (a b : Note)
-    (h03 : AdjacentScaleNotes key a b)
-    (h08 : SmallFretStep a b) : NoStringSkip a b :=
-  no_skip_of_bounds a b (adjacent_pitch_bound a b h03) h08
+    (hadj : AdjacentScaleNotes key a b)
+    (hfret : SmallFretStep a b) : NoStringSkip a b :=
+  no_skip_of_bounds a b (adjacent_pitch_bound key a b hadj) hfret
 ```
 
-`theorem` は定理の宣言です。`a b : Note` は任意の2音。`h03` と `h08` はそれぞれの条件が成り立つことの証明です。`:=` の直前が結論、直後がその証明です。最後の1行は、内側の括弧から読みます。
+`theorem` は定理の宣言です。`a b : Note` は任意の2音。`hadj`（順次進行）と `hfret`（フレット差3以内）はそれぞれの条件が成り立つことの証明です。`:=` の直前が結論、直後がその証明です。最後の1行は、内側の括弧から読みます。
 
 ```mermaid
 flowchart TD
-    A["h03 · スケール上で隣り合う"] -->|adjacent_pitch_bound| B["音高差が3半音以内"]
+    A["hadj · スケール上で隣り合う"] -->|adjacent_pitch_bound| B["音高差が3半音以内"]
     B --> D["no_skip_of_bounds"]
-    C["h08 · フレット差が3以内"] --> D
+    C["hfret · フレット差が3以内"] --> D
     D --> E["NoStringSkip a b · 弦を飛ばさない"]
 ```
 

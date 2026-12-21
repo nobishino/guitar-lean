@@ -26,15 +26,16 @@ import Lean
 
 ## 条件番号
 
-コメント中の「条件03」などの番号は、後半冒頭に挙げた仕様文書にある生成条件（11項目）の番号。
-このファイルに現れるものは次のとおり。
+このファイルでは、条件を番号ではなく定義名か短い呼び名で呼ぶ。
+後半冒頭に挙げた仕様文書にある生成条件（11項目）の番号との対応は次のとおり。
 
-- 条件03 `AdjacentScaleNotes`：マイナーペンタトニック上で隣の音へ進む。
-- 条件07 `NoStringSkip`：弦を飛ばさない。
-- 条件08 `SmallFretStep`：隣接2音のフレット差は3以内。
-- 条件04・05・06：`coverage` で検査する範囲の条件。条件05は両端の専有音を使うこと。
+- 03 順次進行 `AdjacentScaleNotes`：マイナーペンタトニック上で隣の音へ進む。
+- 07 弦飛びなし `NoStringSkip`：同じ弦か隣の弦へ移る。
+- 08 フレット差3以内 `SmallFretStep`：隣接2音のフレット差の絶対値が3以内。
+- 04・05・06：`coverage` で検査する、使える音の範囲に関する条件。
+  05は両端の専有音を使うこと。
 
-条件07は条件03と08から導ける（`no_string_skip`）ので、03・08の後に定義する。
+弦飛びなしは順次進行とフレット差3以内から導ける（`no_string_skip`）ので、その2つの後に定義する。
 
 ## 基礎モデル
 
@@ -90,7 +91,7 @@ def bFlat : Key := 10
 /-- ルートからの相対半音数。オクターブを残して歩数の計算にも用いる。 -/
 def relativePitch (key : Key) (n : Note) : Int := pitch n - key.val
 
-/- 条件03（マイナーペンタトニック上の順次進行）のうち上行の1歩を表す Prop。
+/- 順次進行（マイナーペンタトニック上で隣の音へ進むこと）のうち、上行の1歩を表す Prop。
    a から b へ、スケール上で1つ上の音に進むことを表す。
    出発音 a の度数（ルートからの半音数 mod 12）ごとに、次のスケール音までの半音差を指定する：
    ルート→♭3 は +3、♭3→4 は +2、4→5 は +2、5→♭7 は +3、♭7→ルート は +2。
@@ -104,24 +105,24 @@ def AscendingAdjacent (key : Key) (a b : Note) : Prop :=
   (relativePitch key a % 12 = 7 ∧ pitch b = pitch a + 3) ∨
   (relativePitch key a % 12 = 10 ∧ pitch b = pitch a + 2)
 
-/- 条件03本体：マイナーペンタトニック上の順次進行（上行または下行の1歩）を表す Prop。
+/- 順次進行：マイナーペンタトニック上で上行または下行に1歩進むことを表す Prop。
    下行は上行の引数を交換して表す。 -/
 def AdjacentScaleNotes (key : Key) (a b : Note) : Prop :=
   AscendingAdjacent key a b ∨ AscendingAdjacent key b a
 
-/- 条件08を表す Prop。フレット差の絶対値が3以内であることを、
+/- フレット差3以内を表す Prop。フレット差の絶対値が3以内であることを、
    整数の差の上下限として表現する。 -/
 def SmallFretStep (a b : Note) : Prop :=
   -3 ≤ (b.fret : Int) - (a.fret : Int) ∧
   (b.fret : Int) - (a.fret : Int) ≤ 3
 
-/- 条件07を表す Prop。弦番号の差が -1 から 1 まで、
+/- 弦飛びなしを表す Prop。弦番号の差が -1 から 1 まで、
    つまり弦を飛ばさず同じ弦か隣の弦へ移ることを表す。 -/
 def NoStringSkip (a b : Note) : Prop :=
   -1 ≤ stringNumber b.guitarString - stringNumber a.guitarString ∧
   stringNumber b.guitarString - stringNumber a.guitarString ≤ 1
 
-/- `no_string_skip` のための補題1：条件03から、隣接2音の音高差が3半音以内であることを取り出す。
+/- `no_string_skip` のための補題1：順次進行なら、隣接2音の音高差が3半音以内であることを取り出す。
    omega は整数の線形算術を証明する標準タクティク。
    各選言のどの枝でも結論が成り立つことを確認する。 -/
 theorem adjacent_pitch_bound (key : Key) (a b : Note)
@@ -143,11 +144,12 @@ theorem no_skip_of_bounds (a b : Note)
     simp [pitch, openPitch, SmallFretStep, NoStringSkip, stringNumber] at * <;>
     omega
 
--- 条件03と08から条件07を導く。条件07自体は仮定しない。
+-- 順次進行とフレット差3以内から弦飛びなしを導く。
+-- そのため生成条件として弦飛びなしを別に課す必要はない。
 theorem no_string_skip (key : Key) (a b : Note)
-    (h03 : AdjacentScaleNotes key a b)
-    (h08 : SmallFretStep a b) : NoStringSkip a b :=
-  no_skip_of_bounds a b (adjacent_pitch_bound key a b h03) h08
+    (hadj : AdjacentScaleNotes key a b)
+    (hfret : SmallFretStep a b) : NoStringSkip a b :=
+  no_skip_of_bounds a b (adjacent_pitch_bound key a b hadj) hfret
 
 #check no_string_skip
 
@@ -342,7 +344,8 @@ def startsRoot (key : Key) : List Note → Bool
   | [] => false
   | a :: _ => decide (relativePitch key a % 12 = 0)
 
--- 非空条件と条件04,05,06は順序によらない。条件05は両端の専有位置を使うこと。
+-- 使える音の範囲に関する条件（仕様の04・05・06）と非空条件を検査する。どれも音の順序によらない。
+-- 両端の専有位置（lowEdge と highEdge）の音をそれぞれ1つ以上使うことも含む。
 def coverage (key : Key) (c : Config) (p : List Note) : Bool :=
   decide (p.length > 0) &&
   p.all (fun n => decide (n ∈ allowed key c)) &&
