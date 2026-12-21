@@ -121,7 +121,7 @@ def NoStringSkip (a b : Note) : Prop :=
   -1 ≤ stringNumber b.guitarString - stringNumber a.guitarString ∧
   stringNumber b.guitarString - stringNumber a.guitarString ≤ 1
 
-/- 補足：条件03から音高差の上限を取り出す。
+/- `no_string_skip` のための補題1：条件03から、隣接2音の音高差が3半音以内であることを取り出す。
    omega は整数の線形算術を証明する標準タクティク。
    各選言のどの枝でも結論が成り立つことを確認する。 -/
 theorem adjacent_pitch_bound (key : Key) (a b : Note)
@@ -130,7 +130,8 @@ theorem adjacent_pitch_bound (key : Key) (a b : Note)
   unfold AdjacentScaleNotes AscendingAdjacent at h
   omega
 
-/- 補足：弦番号の組は36通りだが、フレットは任意の自然数。
+/- `no_string_skip` のための補題2：音高差が3半音以内でフレット差も3以内なら、弦を飛ばさない。
+   弦番号の組は36通りだが、フレットは任意の自然数。
    場合分けは弦だけに行い、残る不等式は整数算術で証明する。
    この補題はスケールの種類には依存しない。 -/
 theorem no_skip_of_bounds (a b : Note)
