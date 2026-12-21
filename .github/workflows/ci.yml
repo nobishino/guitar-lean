@@ -21,19 +21,15 @@ jobs:
           for file in LeanGuitar/*.lean LeanGuitar.lean GuitarJson.lean; do
             lake env lean -DwarningAsError=true "$file" || exit 1
           done
+      # 各CLI呼び出しと20件の生成の所要時間を標準エラーに記録する（JSONには混ぜない）。
       - name: Test JSON output
+        env:
+          PYTHONUNBUFFERED: "1"
         run: python3 tests/test_guitar_json.py
       - name: Generate 13-note phrases
-        shell: bash
-        run: |
-          set -euo pipefail
-          mkdir -p generated-json
-          for box in {1..5}; do
-            for string in {1..4}; do
-              config="c${box}${string}"
-              .lake/build/bin/guitar-json "$config" 13 > "generated-json/$config.json"
-            done
-          done
+        env:
+          PYTHONUNBUFFERED: "1"
+        run: python3 tools/generate_phrases.py --out-dir generated-json --length 13
       - name: Independently validate all generated JSON
         run: python3 tests/test_guitar_json.py --directory generated-json
       - name: Upload generated phrases
