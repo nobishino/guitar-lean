@@ -216,6 +216,7 @@ jobs:
           mkdir -p public/scores/bb
           cp generated-tab/*.svg public/scores/bb/
           cp generated-tab/guitar-phrases-tab.pdf web/index.html web/viewer.js public/
+          cp -r web/assets public/
           python3 tests/check_viewer.py public
       - uses: actions/upload-pages-artifact@v3
         with:
