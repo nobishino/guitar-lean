@@ -38,8 +38,10 @@ import Lean
 
 ## 基礎モデル
 
-lean-study の Issue #4 の段階1・2から発展させたもの。レギュラーチューニング、全12キーのマイナーペンタトニックを扱う。
-音高は MIDI と同じ半音単位（C4 = 60）。フレットの上限は後の段階で定める。
+lean-study の Issue #4 の段階1・2から発展させたもの。コメント中の「段階N」はこの Issue での作業段階の番号。
+レギュラーチューニング、全12キーのマイナーペンタトニックを扱う。
+音高は MIDI と同じ半音単位（C4 = 60）。Note のフレットには上限を設けない。
+実際に使う音は、後半の `allowed`（割り当てごとに使える音）によって有限個に制限される。
 -/
 namespace LeanGuitar.Fretboard
 
@@ -151,7 +153,7 @@ theorem no_string_skip (key : Key) (a b : Note)
 end LeanGuitar.Fretboard
 
 
-/-! # ギターフレーズの形式化（段階3〜7）
+/-! # ギターフレーズの形式化（lean-study Issue #4 の段階3〜7）
 仕様: https://docs.google.com/document/d/1sRksRYHxJj7ZyrVxpuX6Xcyc32JgNdcXNQx2DO3JxNo/edit?tab=t.eyr60keaf6tw
 -/
 namespace LeanGuitar.Phrases
