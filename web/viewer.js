@@ -31,7 +31,8 @@ function render() {
   byId("key").textContent = labels[tonic];
   byId("box").textContent = boxes;
   byId("strings").textContent = strings;
-  byId("config").textContent = labels[tonic] + " / " + config;
+  // 画面には識別子を出さず、読み上げ用の状態通知だけを更新する。
+  byId("status").textContent = labels[tonic] + " BOX " + boxes + " " + strings;
   document.querySelector('[data-key="w"]').disabled = first === 1;
   document.querySelector('[data-key="s"]').disabled = first === 4;
   score.alt = labels[tonic] + " マイナーペンタトニック BOX " + boxes + " " + strings;
@@ -84,6 +85,20 @@ function showScore() {
   byId("error").hidden = !score.hidden;
 }
 score.onload = score.onerror = showScore;
+
+// 操作パネルは毎回OFFで始める。ブラウザによるフォーム状態の復元も打ち消す。
+const toggle = byId("toggle");
+const controls = byId("controls");
+function showControls() {
+  controls.hidden = !toggle.checked;
+}
+toggle.addEventListener("change", showControls);
+window.addEventListener("pageshow", () => {
+  toggle.checked = false;
+  showControls();
+});
+toggle.checked = false;
+showControls();
 window.addEventListener("hashchange", readLink);
 readLink();
 showScore();

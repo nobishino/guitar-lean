@@ -147,13 +147,36 @@ def test_centered_fret_grid():
         width = float(doc.get("width"))
         count = max(15, max(n["fret"] for n in load(name)["notes"]))
         left = (width - count * rp.FRET_W - rp.NUT_W) / 2
-        assert (left, rp.NECK_TOP - 10, "指板図") in texts(svg)
+        assert "指板図" not in [t for _, _, t in texts(svg)]
         frets = doc.findall("{*}line")
         assert len(frets) == count
         for f, line in enumerate(frets, 1):
             assert float(line.get("x1")) == float(line.get("x2")) == left + rp.NUT_W + f * rp.FRET_W
             assert float(line.get("y1")) == rp.NECK_STRING_TOP
             assert float(line.get("y2")) == rp.NECK_STRING_TOP + 5 * rp.NECK_ROW_H
+
+
+def note_row(svg):
+    return [t for _, y, t in sorted(texts(svg)) if y == rp.NAME_ROW_Y and t != "音名"]
+
+
+def test_note_names_without_octave():
+    svg = svg_for("bb_c11_11.json", "bb")
+    assert "音名" in [t for _, _, t in texts(svg)]
+    assert note_row(svg) == ["B♭", "D♭", "E♭", "D♭", "B♭", "A♭", "B♭", "D♭", "B♭", "A♭", "B♭"]
+    svg = svg_for("e_c11_openstring_19.json", "e")
+    assert set(note_row(svg)) == {"E", "G", "A", "B", "D"}
+    assert rp.note_name(70, "bb") == "B♭" and rp.note_name(61, "bb") == "D♭"
+    # 全12キーで臨時記号を保ち、数字（オクターブ）を付けない。
+    for pc, (key, spelling) in enumerate(rp.SPELLINGS.items()):
+        data = load("bb_c11_11.json")
+        for n in data["notes"]:
+            n["fret"] += (pc - 10) % 12
+            n["position"] += (pc - 10) % 12
+        names = note_row(rp.render_svg(data, key, key))
+        assert len(names) == len(data["notes"]), key
+        assert set(names) <= set(spelling.split()), key
+        assert not any(ch.isdigit() for name in names for ch in name), key
 
 
 def test_duplicate_positions_collapse_to_single_neck_digit():

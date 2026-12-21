@@ -168,8 +168,8 @@ def note_name(pitch: int, root_key: str) -> str:
     names = ROOTS[root_key]["names"]
     if pc not in names:
         raise InvalidPhrase(f"音 {pitch} はルート {root_key} のスケール構成音ではありません")
-    octave = pitch // 12 - 1
-    return f"{names[pc]}{octave}"
+    # オクターブ番号は付けない（B♭4 → B♭）。臨時記号はキーの綴りのまま残す。
+    return names[pc]
 
 
 # --- TAB 描画 ---------------------------------------------------------------
@@ -238,9 +238,8 @@ def render_neck(notes, root_key: str, width: int, top: int) -> tuple[list[str], 
             return left + NUT_W / 2
         return nut_x + (f - 0.5) * FRET_W
 
+    # 見出しは置かない。TABとの間の余白は NECK_TOP で保つ。
     elems = []
-    elems.append(f'<text x="{left}" y="{top - 10}" font-size="22" fill="{NAVY}" '
-                 f'font-weight="700" text-anchor="start">指板図</text>')
     string_top = NECK_STRING_TOP - NECK_TOP + top
     elems.append(f'<rect x="{nut_x - 2}" y="{string_top - 14}" width="4" '
                  f'height="{5 * NECK_ROW_H + 28}" fill="{NAVY}"/>')
