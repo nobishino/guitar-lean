@@ -203,12 +203,15 @@ def render_tab(notes, root_key: str) -> tuple[list[str], int]:
         elems.append(f'<text x="{cx}" y="{NAME_ROW_Y}" font-size="16" fill="{NAVY_LIGHT}" '
                      f'font-weight="500" text-anchor="middle">{esc(note_name(pitch, root_key))}</text>')
 
-        box_x, box_y = cx - FRET_BOX_W / 2, y - FRET_BOX_H / 2 + 4
+        # 29pxの太字数字はベースラインから約22px上まで。数字の中心に白背景と円を揃える。
+        baseline = y + 10
+        digit_cy = baseline - 11
+        box_x, box_y = cx - FRET_BOX_W / 2, digit_cy - FRET_BOX_H / 2
         elems.append(f'<rect x="{box_x:.1f}" y="{box_y:.1f}" width="{FRET_BOX_W}" height="{FRET_BOX_H}" fill="{WHITE}"/>')
         if is_root:
-            elems.append(f'<circle cx="{cx}" cy="{box_y + FRET_BOX_H / 2:.1f}" r="22" fill="none" '
+            elems.append(f'<circle cx="{cx}" cy="{digit_cy:.1f}" r="22" fill="none" '
                          f'stroke="{GREEN_DARK}" stroke-width="2.5"/>')
-        elems.append(f'<text x="{cx}" y="{y + 10}" font-size="29" fill="{NAVY}" '
+        elems.append(f'<text x="{cx}" y="{baseline}" font-size="29" fill="{NAVY}" '
                      f'font-weight="700" text-anchor="middle">{fret}</text>')
 
     return elems, width

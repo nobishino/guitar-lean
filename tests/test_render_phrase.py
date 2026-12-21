@@ -89,9 +89,14 @@ def test_tab_root_circles_match_pitch_class():
         data = load(name)
         svg = svg_for(name, root)
         root_pc = rp.ROOTS[root]["pc"]
-        tab_root_circles = [c for c in circles(svg) if abs(c[2] - 22) < 0.1]
-        expected = sum(1 for n in data["notes"] if (rp.TUNING[n["string"]] + n["fret"]) % 12 == root_pc)
-        assert len(tab_root_circles) == expected, name
+        # 実際の数字のベースラインから円の中心を確認する（1桁・2桁・開放弦）。
+        digits = [el for el in ET.fromstring(svg).findall("{*}text") if el.get("font-size") == "29"]
+        expected = [
+            (float(el.get("x")), float(el.get("y")) - 11)
+            for el, note in zip(digits, data["notes"], strict=True)
+            if (rp.TUNING[note["string"]] + note["fret"]) % 12 == root_pc
+        ]
+        assert [(x, y) for x, y, r, _ in circles(svg) if r == 22] == expected, name
 
 
 def test_neck_covers_all_scale_tones_and_extends_beyond_15f():
