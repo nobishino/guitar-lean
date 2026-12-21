@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>フレーズ練習 | Guitar Lean</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#162945;--muted:#52677a;--green:#00786e;--border:#d6e1e4}
+body{margin:0;color:var(--ink);background:#f3f7f7;font:15px/1.45 system-ui,"Noto Sans JP",sans-serif}
+main{max-width:1500px;margin:auto;height:100vh;height:100dvh;display:flex;flex-direction:column;padding:0 clamp(12px,4vw,64px);gap:16px}
+header,nav,footer,.brand,a,.group,button,.guide{display:flex;align-items:center}
+header,footer{justify-content:space-between}
+header{padding-top:18px}
+.brand{gap:10px;font-size:20px;letter-spacing:-.6px;font-weight:750}
+.brand svg{width:34px;height:34px}
+h1{margin:0 0 0 8px;border-left:1px solid #c6d4d8;padding-left:18px;font-size:14px;letter-spacing:.06em;font-weight:600;color:var(--muted)}
+a{gap:7px;color:var(--green);font-size:13px;font-weight:600;text-decoration:none}
+a:hover{text-decoration:underline}
+nav{background:white;border:1px solid var(--border);border-radius:14px;padding:14px 0}
+.group{flex:1;justify-content:space-evenly;min-width:0}
+.group+.group{border-left:1px solid var(--border)}
+button{background:#f2f7f7;color:var(--green);border:1px solid #d9e7e7;border-radius:10px;width:42px;height:42px;justify-content:center;cursor:pointer;touch-action:manipulation}
+button svg{width:20px;height:20px}
+button:hover:enabled{background:#dcefed}
+button:active:enabled{color:white;background:var(--green)}
+button:disabled{opacity:.32;cursor:default}
+:focus-visible{outline:3px solid #088e83;outline-offset:3px}
+.value{text-align:center;min-width:110px;font-size:12px;font-weight:600;color:var(--muted);letter-spacing:.06em}
+strong{display:block;font-size:clamp(20px,2vw,26px);letter-spacing:.02em;color:var(--ink);font-variant-numeric:tabular-nums}
+#key{color:var(--green)}
+figure{margin:0;position:relative;flex:1;min-height:0;border-radius:14px;background:white;border:1px solid var(--border);box-shadow:0 4px 16px #17344a06;overflow:hidden}
+img{position:absolute;width:100%;height:100%;object-fit:contain}
+#error{position:absolute;inset:35% 0 auto;text-align:center}
+footer{padding-bottom:16px;color:var(--muted);font-size:13px}
+.guide{gap:6px}
+.guide span{margin-right:16px}
+kbd{background:white;border:1px solid #ccd9de;border-bottom-width:2px;border-radius:5px;min-width:25px;padding:2px 4px;text-align:center;font:600 12px/17px system-ui;color:var(--ink)}
+#config{font:600 13px monospace;letter-spacing:.05em}
+@media(max-width:800px){
+ main{gap:10px;padding:0 10px}
+ .value{min-width:72px;font-size:11px}
+ strong{font-size:18px}
+ button{width:36px;height:36px}
+ .guide span{margin-right:6px}
+ footer{font-size:11px}
+}
+@media(max-width:600px) and (orientation:portrait){
+ main{height:auto;min-height:100dvh}
+ h1,.guide{display:none}
+ .brand{font-size:17px}
+ nav{flex-direction:column;padding:0;order:2}
+ .group{width:100%;padding:10px 18px;justify-content:space-between}
+ .group+.group{border:0;border-top:1px solid var(--border)}
+ button{width:48px;height:44px}
+ figure{flex:none;aspect-ratio:1456/790}
+ footer{order:3}
+}
+@media(max-height:540px) and (orientation:landscape){
+ main{gap:4px;padding:4px 8px}
+ header,footer{display:none}
+ nav{padding:4px 0}
+ .value{display:flex;align-items:center;gap:8px;font-size:11px;justify-content:center}
+ strong{font-size:16px}
+ button{width:34px;height:32px}
+}
+</style>
+<main>
+<header>
+  <div class="brand">
+    <svg viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#00786e"/><path d="M7 11h22M7 18h22M7 25h22M13 7v22M23 7v22" stroke="#fff" opacity=".65"/><g fill="white"><circle cx="13" cy="18" r="3.3"/><circle cx="23" cy="11" r="3.3"/><circle cx="23" cy="25" r="3.3"/></g></svg>
+    Guitar Lean<h1>フレーズ練習</h1>
+  </div>
+  <a href="guitar-phrases-tab.pdf" target="_blank" rel="noopener">B♭ フレーズ集 PDF <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 12 12 4M4 4h8v8"/></svg></a>
+</header>
+<nav aria-label="フレーズの切り替え">
+  <div class="group">
+    <button data-key="q" aria-label="半音下げる" title="半音下げる (Q)"></button>
+    <div class="value">キー<strong id="key">B♭</strong></div>
+    <button data-key="e" aria-label="半音上げる" title="半音上げる (E)"></button>
+  </div>
+  <div class="group">
+    <button data-key="a" aria-label="前のBOX" title="前のBOX (A / ←)"></button>
+    <div class="value">BOX<strong id="box">1 · 2 · 3</strong></div>
+    <button data-key="d" aria-label="次のBOX" title="次のBOX (D / →)"></button>
+  </div>
+  <div class="group">
+    <button data-key="w" aria-label="高音弦側へ" title="高音弦側へ (W / ↑)"></button>
+    <div class="value">使用弦<strong id="strings">1–3弦</strong></div>
+    <button data-key="s" aria-label="低音弦側へ" title="低音弦側へ (S / ↓)"></button>
+  </div>
+</nav>
+<figure aria-label="TAB譜と指板図">
+  <img id="score" alt="B♭ マイナーペンタトニック" src="scores/bb/c11.svg">
+  <p id="error" hidden role="alert">譜面を読み込めませんでした。再読み込みしてください。</p>
+</figure>
+<footer>
+  <div class="guide">
+    <kbd>Q</kbd><kbd>E</kbd><span>キー</span>
+    <kbd>A</kbd><kbd>D</kbd> / <kbd>←</kbd><kbd>→</kbd><span>BOX</span>
+    <kbd>W</kbd><kbd>S</kbd> / <kbd>↑</kbd><kbd>↓</kbd><span>弦</span>
+  </div>
+  <span id="config" role="status"></span>
+</footer>
+</main>
+<script src="viewer.js"></script>
+</html>
