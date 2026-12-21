@@ -75,10 +75,13 @@ def bFlat : Key := 10
 /-- ルートからの相対半音数。オクターブを残して歩数の計算にも用いる。 -/
 def relativePitch (key : Key) (n : Note) : Int := pitch n - key.val
 
-/- 条件03を表す Prop（命題）。
+/- 条件03（マイナーペンタトニック上の順次進行）のうち上行の1歩を表す Prop。
+   a から b へ、スケール上で1つ上の音に進むことを表す。
+   出発音 a の度数（ルートからの半音数 mod 12）ごとに、次のスケール音までの半音差を指定する：
+   ルート→♭3 は +3、♭3→4 は +2、4→5 は +2、5→♭7 は +3、♭7→ルート は +2。
    例として B♭ では B♭, D♭, E♭, F, A♭ の順に循環する。
-   上行の隣接音を先に定義し、下行は引数を交換する。
-   音高の差だけでなく、出発音の音名も確認する。 -/
+   音高の差だけでなく出発音の度数も確認するので、a と b はどちらもスケール音になる。
+   同音の連打やスケール音の跳躍は含まない。弦とフレットの位置は問わない。 -/
 def AscendingAdjacent (key : Key) (a b : Note) : Prop :=
   (relativePitch key a % 12 = 0 ∧ pitch b = pitch a + 3) ∨
   (relativePitch key a % 12 = 3 ∧ pitch b = pitch a + 2) ∨
@@ -86,7 +89,8 @@ def AscendingAdjacent (key : Key) (a b : Note) : Prop :=
   (relativePitch key a % 12 = 7 ∧ pitch b = pitch a + 3) ∨
   (relativePitch key a % 12 = 10 ∧ pitch b = pitch a + 2)
 
-/- 上行または下行の隣接関係を表す Prop。 -/
+/- 条件03本体：マイナーペンタトニック上の順次進行（上行または下行の1歩）を表す Prop。
+   下行は上行の引数を交換して表す。 -/
 def AdjacentScaleNotes (key : Key) (a b : Note) : Prop :=
   AscendingAdjacent key a b ∨ AscendingAdjacent key b a
 
