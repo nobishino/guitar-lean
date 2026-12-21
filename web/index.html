@@ -6,16 +6,11 @@
 <style>
 *{box-sizing:border-box}
 :root{--ink:#162945;--muted:#52677a;--green:#00786e;--border:#d6e1e4}
+[hidden]{display:none!important}
 body{margin:0;color:var(--ink);background:#f3f7f7;font:15px/1.45 system-ui,"Noto Sans JP",sans-serif}
-main{max-width:1500px;margin:auto;height:100vh;height:100dvh;display:flex;flex-direction:column;padding:0 clamp(12px,4vw,64px);gap:16px}
-header,nav,footer,.brand,a,.group,button,.guide{display:flex;align-items:center}
-header,footer{justify-content:space-between}
-header{padding-top:18px}
-.brand{gap:10px;font-size:20px;letter-spacing:-.6px;font-weight:750}
-.brand svg{width:34px;height:34px}
-h1{margin:0 0 0 8px;border-left:1px solid #c6d4d8;padding-left:18px;font-size:14px;letter-spacing:.06em;font-weight:600;color:var(--muted)}
-a{gap:7px;color:var(--green);font-size:13px;font-weight:600;text-decoration:none}
-a:hover{text-decoration:underline}
+main{max-width:1500px;margin:auto;height:100vh;height:100dvh;display:flex;flex-direction:column;padding:8px clamp(8px,1.2vw,20px);gap:8px}
+nav,footer,.group,button,.guide,.toggle{display:flex;align-items:center}
+footer{justify-content:space-between;flex-wrap:wrap;gap:6px 16px;color:var(--muted);font-size:13px}
 nav{background:white;border:1px solid var(--border);border-radius:14px;padding:14px 0}
 .group{flex:1;justify-content:space-evenly;min-width:0}
 .group+.group{border-left:1px solid var(--border)}
@@ -31,13 +26,20 @@ strong{display:block;font-size:clamp(20px,2vw,26px);letter-spacing:.02em;color:v
 figure{margin:0;position:relative;flex:1;min-height:0;border-radius:14px;background:white;border:1px solid var(--border);box-shadow:0 4px 16px #17344a06;overflow:hidden}
 img{position:absolute;width:100%;height:100%;object-fit:contain}
 #error{position:absolute;inset:35% 0 auto;text-align:center}
-footer{padding-bottom:16px;color:var(--muted);font-size:13px}
-.guide{gap:6px}
+.guide{gap:6px;flex-wrap:wrap}
 .guide span{margin-right:16px}
 kbd{background:white;border:1px solid #ccd9de;border-bottom-width:2px;border-radius:5px;min-width:25px;padding:2px 4px;text-align:center;font:600 12px/17px system-ui;color:var(--ink)}
-#config{font:600 13px monospace;letter-spacing:.05em}
+main{-webkit-user-select:none;user-select:none}
+.toggle{gap:10px;margin-left:auto;position:relative;cursor:pointer;white-space:nowrap;touch-action:manipulation;min-height:32px}
+.toggle input{position:absolute;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}
+.switch{width:42px;height:24px;border-radius:12px;background:#a9b8c0;position:relative;transition:background .15s;flex:none}
+.switch::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:white;transition:transform .15s}
+.toggle input:checked+.switch{background:var(--green)}
+.toggle input:checked+.switch::after{transform:translateX(18px)}
+.toggle input:focus-visible+.switch{outline:3px solid #088e83;outline-offset:3px}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 @media(max-width:800px){
- main{gap:10px;padding:0 10px}
+ main{gap:8px;padding:8px}
  .value{min-width:72px;font-size:11px}
  strong{font-size:18px}
  button{width:36px;height:36px}
@@ -46,18 +48,19 @@ kbd{background:white;border:1px solid #ccd9de;border-bottom-width:2px;border-rad
 }
 @media(max-width:600px) and (orientation:portrait){
  main{height:auto;min-height:100dvh}
- h1,.guide{display:none}
- .brand{font-size:17px}
- nav{flex-direction:column;padding:0;order:2}
+ .guide{display:none}
+ footer{font-size:13px}
+ nav{flex-direction:column;padding:0}
  .group{width:100%;padding:10px 18px;justify-content:space-between}
  .group+.group{border:0;border-top:1px solid var(--border)}
  button{width:48px;height:44px}
- figure{flex:none;aspect-ratio:1456/790}
- footer{order:3}
+ figure{flex:none;aspect-ratio:1456/762}
 }
 @media(max-height:540px) and (orientation:landscape){
  main{gap:4px;padding:4px 8px}
- header,footer{display:none}
+ footer{font-size:11px}
+ kbd{font-size:11px;line-height:14px;min-width:20px}
+ .toggle{min-height:26px}
  nav{padding:4px 0}
  .value{display:flex;align-items:center;gap:8px;font-size:11px;justify-content:center}
  strong{font-size:16px}
@@ -65,14 +68,23 @@ kbd{background:white;border:1px solid #ccd9de;border-bottom-width:2px;border-rad
 }
 </style>
 <main>
-<header>
-  <div class="brand">
-    <svg viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#00786e"/><path d="M7 11h22M7 18h22M7 25h22M13 7v22M23 7v22" stroke="#fff" opacity=".65"/><g fill="white"><circle cx="13" cy="18" r="3.3"/><circle cx="23" cy="11" r="3.3"/><circle cx="23" cy="25" r="3.3"/></g></svg>
-    Guitar Lean<h1>フレーズ練習</h1>
+<h1 class="sr-only">フレーズ練習</h1>
+<figure aria-label="TAB譜と指板図">
+  <img id="score" alt="B♭ マイナーペンタトニック" src="scores/bb/c11.svg">
+  <p id="error" hidden role="alert">譜面を読み込めませんでした。再読み込みしてください。</p>
+</figure>
+<footer>
+  <div class="guide">
+    <kbd>Q</kbd><kbd>E</kbd><span>キー</span>
+    <kbd>A</kbd><kbd>D</kbd> / <kbd>←</kbd><kbd>→</kbd><span>BOX</span>
+    <kbd>W</kbd><kbd>S</kbd> / <kbd>↑</kbd><kbd>↓</kbd><span>弦</span>
   </div>
-  <a href="guitar-phrases-tab.pdf" target="_blank" rel="noopener">B♭ フレーズ集 PDF <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 12 12 4M4 4h8v8"/></svg></a>
-</header>
-<nav aria-label="フレーズの切り替え">
+  <label class="toggle">フレーズ変更UIを表示
+    <input type="checkbox" id="toggle" role="switch" autocomplete="off" aria-controls="controls">
+    <span class="switch" aria-hidden="true"></span>
+  </label>
+</footer>
+<nav id="controls" aria-label="フレーズの切り替え" hidden>
   <div class="group">
     <button data-key="q" aria-label="半音下げる" title="半音下げる (Q)"></button>
     <div class="value">キー<strong id="key">B♭</strong></div>
@@ -89,18 +101,7 @@ kbd{background:white;border:1px solid #ccd9de;border-bottom-width:2px;border-rad
     <button data-key="s" aria-label="低音弦側へ" title="低音弦側へ (S / ↓)"></button>
   </div>
 </nav>
-<figure aria-label="TAB譜と指板図">
-  <img id="score" alt="B♭ マイナーペンタトニック" src="scores/bb/c11.svg">
-  <p id="error" hidden role="alert">譜面を読み込めませんでした。再読み込みしてください。</p>
-</figure>
-<footer>
-  <div class="guide">
-    <kbd>Q</kbd><kbd>E</kbd><span>キー</span>
-    <kbd>A</kbd><kbd>D</kbd> / <kbd>←</kbd><kbd>→</kbd><span>BOX</span>
-    <kbd>W</kbd><kbd>S</kbd> / <kbd>↑</kbd><kbd>↓</kbd><span>弦</span>
-  </div>
-  <span id="config" role="status"></span>
-</footer>
+<p id="status" class="sr-only" role="status"></p>
 </main>
 <script src="viewer.js"></script>
 </html>
