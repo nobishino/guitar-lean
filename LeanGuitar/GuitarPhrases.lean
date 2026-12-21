@@ -24,10 +24,25 @@ import Lean
 健全性は最終フィルタから従う。探索の完全性は GuitarOptimization で証明する。
 実際の演奏者にとっての弾きやすさはモデルの外にある。
 
+## 条件番号
+
+このファイルでは、条件を番号ではなく定義名か短い呼び名で呼ぶ。
+後半冒頭に挙げた仕様文書にある生成条件（11項目）の番号との対応は次のとおり。
+
+- 03 順次進行 `AdjacentScaleNotes`：マイナーペンタトニック上で隣の音へ進む。
+- 07 弦飛びなし `NoStringSkip`：同じ弦か隣の弦へ移る。
+- 08 フレット差3以内 `SmallFretStep`：隣接2音のフレット差の絶対値が3以内。
+- 04・05・06：`coverage` で検査する、使える音の範囲に関する条件。
+  05は両端の専有音を使うこと。
+
+弦飛びなしは順次進行とフレット差3以内から導ける（`no_string_skip`）ので、その2つの後に定義する。
+
 ## 基礎モデル
 
-lean-study の Issue #4 の段階1・2から発展させたもの。レギュラーチューニング、全12キーのマイナーペンタトニックを扱う。
-音高は MIDI と同じ半音単位（C4 = 60）。フレットの上限は後の段階で定める。
+lean-study の Issue #4 の段階1・2から発展させたもの。コメント中の「段階N」はこの Issue での作業段階の番号。
+レギュラーチューニング、全12キーのマイナーペンタトニックを扱う。
+音高は MIDI と同じ半音単位（C4 = 60）。Note のフレットには上限を設けない。
+実際に使う音は、後半の `allowed`（割り当てごとに使える音）によって有限個に制限される。
 -/
 namespace LeanGuitar.Fretboard
 
@@ -58,7 +73,8 @@ structure Note where
 def pitch (n : Note) : Int :=
   openPitch n.guitarString + (n.fret : Int)
 
-/- 03番の始点は5弦13フレット、終点は4弦8フレット。 -/
+/- 同じ音高を異なる弦で押さえられる例。5弦13フレットと4弦8フレットはどちらも B♭（58）。
+   Note が等しくなくても pitch が等しくなり得ることを確かめる。 -/
 def startNote : Note := ⟨.s5, 13⟩
 def endNote : Note := ⟨.s4, 8⟩
 
@@ -75,10 +91,13 @@ def bFlat : Key := 10
 /-- ルートからの相対半音数。オクターブを残して歩数の計算にも用いる。 -/
 def relativePitch (key : Key) (n : Note) : Int := pitch n - key.val
 
-/- 条件03を表す Prop（命題）。
+/- 順次進行（マイナーペンタトニック上で隣の音へ進むこと）のうち、上行の1歩を表す Prop。
+   a から b へ、スケール上で1つ上の音に進むことを表す。
+   出発音 a の度数（ルートからの半音数 mod 12）ごとに、次のスケール音までの半音差を指定する：
+   ルート→♭3 は +3、♭3→4 は +2、4→5 は +2、5→♭7 は +3、♭7→ルート は +2。
    例として B♭ では B♭, D♭, E♭, F, A♭ の順に循環する。
-   上行の隣接音を先に定義し、下行は引数を交換する。
-   音高の差だけでなく、出発音の音名も確認する。 -/
+   音高の差だけでなく出発音の度数も確認するので、a と b はどちらもスケール音になる。
+   同音の連打やスケール音の跳躍は含まない。弦とフレットの位置は問わない。 -/
 def AscendingAdjacent (key : Key) (a b : Note) : Prop :=
   (relativePitch key a % 12 = 0 ∧ pitch b = pitch a + 3) ∨
   (relativePitch key a % 12 = 3 ∧ pitch b = pitch a + 2) ∨
@@ -86,23 +105,24 @@ def AscendingAdjacent (key : Key) (a b : Note) : Prop :=
   (relativePitch key a % 12 = 7 ∧ pitch b = pitch a + 3) ∨
   (relativePitch key a % 12 = 10 ∧ pitch b = pitch a + 2)
 
-/- 上行または下行の隣接関係を表す Prop。 -/
+/- 順次進行：マイナーペンタトニック上で上行または下行に1歩進むことを表す Prop。
+   下行は上行の引数を交換して表す。 -/
 def AdjacentScaleNotes (key : Key) (a b : Note) : Prop :=
   AscendingAdjacent key a b ∨ AscendingAdjacent key b a
 
-/- 条件08を表す Prop。フレット差の絶対値が3以内であることを、
+/- フレット差3以内を表す Prop。フレット差の絶対値が3以内であることを、
    整数の差の上下限として表現する。 -/
 def SmallFretStep (a b : Note) : Prop :=
   -3 ≤ (b.fret : Int) - (a.fret : Int) ∧
   (b.fret : Int) - (a.fret : Int) ≤ 3
 
-/- 条件07を表す Prop。弦番号の差が -1 から 1 まで、
+/- 弦飛びなしを表す Prop。弦番号の差が -1 から 1 まで、
    つまり弦を飛ばさず同じ弦か隣の弦へ移ることを表す。 -/
 def NoStringSkip (a b : Note) : Prop :=
   -1 ≤ stringNumber b.guitarString - stringNumber a.guitarString ∧
   stringNumber b.guitarString - stringNumber a.guitarString ≤ 1
 
-/- 補足：条件03から音高差の上限を取り出す。
+/- `no_string_skip` のための補題1：順次進行なら、隣接2音の音高差が3半音以内であることを取り出す。
    omega は整数の線形算術を証明する標準タクティク。
    各選言のどの枝でも結論が成り立つことを確認する。 -/
 theorem adjacent_pitch_bound (key : Key) (a b : Note)
@@ -111,7 +131,8 @@ theorem adjacent_pitch_bound (key : Key) (a b : Note)
   unfold AdjacentScaleNotes AscendingAdjacent at h
   omega
 
-/- 補足：弦番号の組は36通りだが、フレットは任意の自然数。
+/- `no_string_skip` のための補題2：音高差が3半音以内でフレット差も3以内なら、弦を飛ばさない。
+   弦番号の組は36通りだが、フレットは任意の自然数。
    場合分けは弦だけに行い、残る不等式は整数算術で証明する。
    この補題はスケールの種類には依存しない。 -/
 theorem no_skip_of_bounds (a b : Note)
@@ -123,24 +144,27 @@ theorem no_skip_of_bounds (a b : Note)
     simp [pitch, openPitch, SmallFretStep, NoStringSkip, stringNumber] at * <;>
     omega
 
--- 条件03と08から条件07を導く。条件07自体は仮定しない。
+-- 順次進行とフレット差3以内から弦飛びなしを導く。
+-- そのため生成条件として弦飛びなしを別に課す必要はない。
 theorem no_string_skip (key : Key) (a b : Note)
-    (h03 : AdjacentScaleNotes key a b)
-    (h08 : SmallFretStep a b) : NoStringSkip a b :=
-  no_skip_of_bounds a b (adjacent_pitch_bound key a b h03) h08
+    (hadj : AdjacentScaleNotes key a b)
+    (hfret : SmallFretStep a b) : NoStringSkip a b :=
+  no_skip_of_bounds a b (adjacent_pitch_bound key a b hadj) hfret
 
 #check no_string_skip
 
 end LeanGuitar.Fretboard
 
 
-/-! # ギターフレーズの形式化（段階3〜7）
+/-! # ギターフレーズの形式化（lean-study Issue #4 の段階3〜7）
 仕様: https://docs.google.com/document/d/1sRksRYHxJj7ZyrVxpuX6Xcyc32JgNdcXNQx2DO3JxNo/edit?tab=t.eyr60keaf6tw
 -/
 namespace LeanGuitar.Phrases
 open LeanGuitar.Fretboard
 
 -- 段階3：弦番号は高音弦ほど小さい。
+/- モデルの確認（他の証明からは使わない）。フレット差3以内なら、細い弦（弦番号が小さい弦）の音ほど高い。
+   隣の弦に限らない。開放弦の差は最小で4半音（3弦→2弦）なので、フレットで3縮めても1半音以上高い。 -/
 theorem higher_string (a b : Note) (hf : SmallFretStep a b)
     (hs : stringNumber b.guitarString < stringNumber a.guitarString) :
     pitch a < pitch b := by
@@ -149,6 +173,8 @@ theorem higher_string (a b : Note) (hf : SmallFretStep a b)
   cases sa <;> cases sb <;>
     simp [pitch, openPitch, SmallFretStep, stringNumber] at * <;> omega
 
+/- モデルの確認（他の証明からは使わない）。同じ弦で音高が等しければ、フレットも等しく同じ Note になる。
+   異なる弦なら同じ音高でも別の Note になり得る（startNote と endNote の例）。 -/
 theorem same_pitch_same_string (a b : Note)
     (hs : a.guitarString = b.guitarString) (hp : pitch a = pitch b) :
     a = b := by
@@ -161,6 +187,9 @@ theorem same_pitch_same_string (a b : Note)
   subst fb
   rfl
 
+/- 連続する3音 a, b, c で、同じ向きへの弦移動が2回続かないことを表す Prop。
+   弦番号が a < b < c（太い弦へ2回）と c < b < a（細い弦へ2回）を禁止する。
+   1弦→2弦→1弦のような往復や、移動後に同じ弦に留まる動きは許す。triplesOK で検査する。 -/
 def NoDoubleMove (a b c : Note) : Prop :=
   ¬ (stringNumber a.guitarString < stringNumber b.guitarString ∧
      stringNumber b.guitarString < stringNumber c.guitarString) ∧
@@ -168,8 +197,12 @@ def NoDoubleMove (a b c : Note) : Prop :=
      stringNumber b.guitarString < stringNumber a.guitarString)
 
 -- 段階4：半音番号をスケール上の歩数に写す。
+/- スケール音に、ルートを0として下から 0, 1, 2, … と番号を振る（割り算は切り捨て）。
+   ルート→0、♭3→1、4→2、5→3、♭7→4、1オクターブ上のルート→5。1オクターブで5つ進む。
+   スケール外の音にも何らかの値を返すが、以下の定理ではスケール音にだけ使う。 -/
 def scaleIndex (key : Key) (n : Note) : Int := (5 * relativePitch key n + 1) / 12
 
+/- 順次進行なら、スケール上の番号（scaleIndex）はちょうど1つ増えるか減る。 -/
 theorem scale_step (key : Key) (a b : Note) (h : AdjacentScaleNotes key a b) :
     scaleIndex key b = scaleIndex key a + 1 ∨ scaleIndex key b = scaleIndex key a - 1 := by
   unfold AdjacentScaleNotes AscendingAdjacent at h
@@ -177,11 +210,15 @@ theorem scale_step (key : Key) (a b : Note) (h : AdjacentScaleNotes key a b) :
   unfold relativePitch at h ⊢
   omega
 
+/- Walk key k a b：a から順次進行をちょうど k 回繰り返して b に着くことを表す Prop。
+   zero は0歩（a 自身）、step は k 歩の Walk の後にもう1歩進むことを表す。 -/
 inductive Walk (key : Key) : Nat → Note → Note → Prop where
   | zero (a : Note) : Walk key 0 a a
   | step {k : Nat} {a b c : Note} :
       Walk key k a b → AdjacentScaleNotes key b c → Walk key (k+1) a c
 
+/- k 歩の Walk では、スケール上の番号の差は -k 以上 k 以下で、k と偶奇が一致する。
+   1歩ごとに番号が ±1 動くことから、歩数についての帰納法で示す。 -/
 theorem walk_bound (key : Key) {k : Nat} {a b : Note} (h : Walk key k a b) :
     -(k : Int) ≤ scaleIndex key b - scaleIndex key a ∧
     scaleIndex key b - scaleIndex key a ≤ (k : Int) ∧
@@ -192,6 +229,8 @@ theorem walk_bound (key : Key) {k : Nat} {a b : Note} (h : Walk key k a b) :
     have hs := scale_step key b c hab
     omega
 
+/- ルートから12歩進んでルートに着いたなら、音高差は -24、0、24 のいずれか（2オクターブ下、同じ、2オクターブ上）。
+   番号の差は ±12 以内の偶数で、ルートどうしなので5の倍数でもある。よって番号の差は -10、0、10 に限られる。 -/
 theorem root_octaves (key : Key) (a b : Note) (h : Walk key 12 a b)
     (ha : relativePitch key a % 12 = 0) (hb : relativePitch key b % 12 = 0) :
     pitch b - pitch a = -24 ∨ pitch b = pitch a ∨ pitch b - pitch a = 24 := by
@@ -271,9 +310,11 @@ def allowed (key : Key) (c : Config) : List Note :=
 def lowEdge (key : Key) (c : Config) : List Note :=
   (requiredStrings c).map fun s => configNote key c s 0
 
+/-- 高い側の専有音。lowEdge と対になり、3ボックスの和集合の各弦で最も高いフレットの音。 -/
 def highEdge (key : Key) (c : Config) : List Note :=
   (requiredStrings c).map fun s => configNote key c s 3
 
+-- 以下の instance は、各 Prop を decide で真偽判定できるようにする（検査関数で使う）。
 instance (key : Key) (a b : Note) : Decidable (AdjacentScaleNotes key a b) := by
   unfold AdjacentScaleNotes AscendingAdjacent
   infer_instance
@@ -290,6 +331,7 @@ instance (a b c : Note) : Decidable (NoDoubleMove a b c) := by
   unfold NoDoubleMove
   infer_instance
 
+/-- 隣接するすべての2音について、順次進行・フレット差3以内・弦飛びなしを検査する。 -/
 def pairsOK (key : Key) (p : List Note) : Bool :=
   match p with
   | a :: b :: rest =>
@@ -297,6 +339,8 @@ def pairsOK (key : Key) (p : List Note) : Bool :=
       pairsOK key (b :: rest)
   | _ => true
 
+/-- 連続するすべての3音について検査する。1音目と3音目が同じ音高なら同じ押弦位置であること、
+    および同じ向きへの弦移動が2回続かないこと（NoDoubleMove）。 -/
 def triplesOK (p : List Note) : Bool :=
   match p with
   | a :: b :: c :: rest =>
@@ -304,6 +348,7 @@ def triplesOK (p : List Note) : Bool :=
       triplesOK (b :: c :: rest)
   | _ => true
 
+-- 音 a から見て、同じ弦が続く区間の各音とのフレット差が5以内かを検査する。
 -- 開放弦を飛ばして比較するが、別の弦が現れたら区間を終える。
 def runOK (a : Note) : List Note → Bool
   | [] => true
@@ -314,15 +359,18 @@ def runOK (a : Note) : List Note → Bool
           (b.fret : Int) - (a.fret : Int) ≤ 5)) && runOK a rest
     else true
 
+/-- すべての音を起点に runOK を検査する。同じ弦に留まる区間の押弦の幅を5フレット以内に制限する。 -/
 def runsOK : List Note → Bool
   | [] => true
   | a :: rest => runOK a rest && runsOK rest
 
+/-- フレーズがルート音から始まるかを検査する。空のフレーズは false。 -/
 def startsRoot (key : Key) : List Note → Bool
   | [] => false
   | a :: _ => decide (relativePitch key a % 12 = 0)
 
--- 非空条件と条件04,05,06は順序によらない。条件05は両端の専有位置を使うこと。
+-- 使える音の範囲に関する条件（仕様の04・05・06）と非空条件を検査する。どれも音の順序によらない。
+-- 両端の専有位置（lowEdge と highEdge）の音をそれぞれ1つ以上使うことも含む。
 def coverage (key : Key) (c : Config) (p : List Note) : Bool :=
   decide (p.length > 0) &&
   p.all (fun n => decide (n ∈ allowed key c)) &&
@@ -330,6 +378,8 @@ def coverage (key : Key) (c : Config) (p : List Note) : Bool :=
   p.any (fun n => decide (n ∈ highEdge key c)) &&
   (requiredStrings c).all (fun s => p.any (fun n => decide (n.guitarString = s)))
 
+/-- 向きのある条件（ルートで始まる、2音・3音の条件、同じ弦の区間の条件）をまとめて検査する。
+    checkPhrase で正順と逆順の両方に適用する。 -/
 def directionalOK (key : Key) (p : List Note) : Bool :=
   startsRoot key p && pairsOK key p && triplesOK p && runsOK p
 
@@ -343,10 +393,12 @@ def checkPhrase (key : Key) (c : Config) (p : List Note) : Bool :=
 def ValidPhraseFor (key : Key) (c : Config) (p : List Note) : Prop :=
   checkPhrase key c p = true
 
+-- ValidPhraseFor を decide で判定できるようにする。
 instance (key : Key) (c : Config) (p : List Note) : Decidable (ValidPhraseFor key c p) := by
   unfold ValidPhraseFor
   infer_instance
 
+/- 有効なフレーズを逆順にしても有効。checkPhrase が正順と逆順を対称に検査することから従う。 -/
 theorem reverse_valid (key : Key) (c : Config) (p : List Note) :
     ValidPhraseFor key c p → ValidPhraseFor key c p.reverse := by
   unfold ValidPhraseFor checkPhrase
@@ -360,9 +412,12 @@ def narrow (key : Key) (c : Config) : Bool :=
   (allowed key c).all (fun a => (allowed key c).all (fun b =>
     decide (-24 < pitch b - pitch a ∧ pitch b - pitch a < 24)))
 
+/- B♭ では、どの割り当てでも使える音の範囲が24半音未満。20通りすべてを decide で検査する。 -/
 theorem all_narrow (c : Config) : narrow bFlat c = true := by
   cases c <;> decide
 
+/- ルートから12歩進んでルートに着き、音高差が24半音未満なら、出発と同じ音高に戻る。
+   root_octaves の3通りのうち、±24 が範囲の条件で除かれる。他の証明からは使わない。 -/
 theorem same_root_in_narrow_range (key : Key) (a b : Note) (h : Walk key 12 a b)
     (ha : relativePitch key a % 12 = 0) (hb : relativePitch key b % 12 = 0)
     (hr : -24 < pitch b - pitch a ∧ pitch b - pitch a < 24) :
@@ -396,7 +451,15 @@ structure FingeredNote where
   hand : HandState
   deriving DecidableEq, Repr
 
-/-- 【仕様1a】1音を指定の手の状態で弾ける条件。人差し指は基準位置、薬指・小指はそこから2または3フレット先、開放弦は0フレット。手の位置を区別せず、JSON v3との互換用に1で表す。 -/
+/-- 【仕様1a】1音を指定の手の状態で弾ける条件。
+    - 人差し指：フレット ＝ 手の位置。
+    - 薬指・小指：フレット ＝ 手の位置＋2 または＋3。中指はモデルにないので、＋1 はこの手の形では押さえない。
+    - 開放弦：フレット ＝ 0。
+    手の位置 > 0 は、人差し指がナット上にある状態を除く。これにより、0フレットの音は必ず開放弦として扱われる。
+    また、states が Nat の引き算（2 - 2 = 0 など）で作る、位置0の薬指・小指の候補もこの条件で除かれる。
+    開放弦は押さえないので本来は手の位置が決まらないが、FingeredNote には値が必要なので、仮に1に固定する。
+    固定すると、開放弦の音1つにつき候補は1つになる。1 にするのは、位置 > 0 の条件を例外なく適用でき、
+    JSON v3 の表し方とも一致するため。NaturalTransition は開放弦の前後を常に許すので、この仮の値は移動の判定に使われない。 -/
 def FitsHand (n : FingeredNote) : Prop :=
   0 < n.hand.position ∧
   (match n.finger with
@@ -416,6 +479,7 @@ def NaturalTransition (a b : FingeredNote) : Prop :=
   | .openString, _ => True
   | _, .openString => True
 
+-- FitsHand と NaturalTransition を decide で判定できるようにする。
 instance (n : FingeredNote) : Decidable (FitsHand n) := by
   unfold FitsHand
   cases n.finger <;> infer_instance
@@ -425,6 +489,8 @@ instance (a b : FingeredNote) : Decidable (NaturalTransition a b) := by
   cases a.finger <;> cases b.finger <;> infer_instance
 
 -- 開放弦を含まない遷移について従来の運指制約を導く。
+-- 以下の4定理は、NaturalTransition から導ける運指の性質を確かめる（他の証明からは使わない）。
+/- 薬指・小指の次の音は、それより高いフレットにならない（同じか低い）。 -/
 theorem pinky_no_higher (a b : FingeredNote)
     (_ha : FitsHand a) (hb : FitsHand b)
     (ht : NaturalTransition a b) (hf : a.finger = .pinky) :
@@ -434,6 +500,7 @@ theorem pinky_no_higher (a b : FingeredNote)
   · omega
   · omega
 
+/- 人差し指から別の弦の押弦へ移るとき、フレットは下がらない（同じか高い）。 -/
 theorem index_no_backward_cross (a b : FingeredNote)
     (ha : FitsHand a) (hb : FitsHand b)
     (ht : NaturalTransition a b) (hf : a.finger = .index)
@@ -446,6 +513,7 @@ theorem index_no_backward_cross (a b : FingeredNote)
   · have hp := congrArg HandState.position ht
     omega
 
+/- 開放弦以外から別の弦へ移るときは、指が変わる（人差し指と薬指・小指が交替する）。 -/
 theorem cross_alternates (a b : FingeredNote)
     (ht : NaturalTransition a b)
     (hs : a.note.guitarString ≠ b.note.guitarString)
@@ -456,6 +524,8 @@ theorem cross_alternates (a b : FingeredNote)
     simp [NaturalTransition, ha, hb] at ht he ho
   exact hs ht
 
+/- 開放弦を含まない遷移で手の位置が変わるのは次の2通りだけ。
+   人差し指どうしの同じ弦の移動（スライド）か、薬指・小指から2または3フレット戻る人差し指への移動。 -/
 theorem shift_is_slide_or_stretch (a b : FingeredNote)
     (ht : NaturalTransition a b) (hs : a.hand ≠ b.hand)
     (hoa : a.finger ≠ .openString) (hob : b.finger ≠ .openString) :
@@ -482,6 +552,7 @@ def NaturalFingering (p : List FingeredNote) : Prop :=
 def ValidFingered (key : Key) (c : Config) (p : List FingeredNote) : Prop :=
   ValidPhraseFor key c (p.map FingeredNote.note) ∧ NaturalFingering p
 
+-- ValidFingered を decide で判定できるようにする（generate の最終検査で使う）。
 instance (key : Key) (c : Config) (p : List FingeredNote) : Decidable (ValidFingered key c p) := by
   unfold ValidFingered NaturalFingering
   infer_instance
@@ -639,16 +710,19 @@ def example13 (key : Key) (c : Config) : List FingeredNote :=
                   else if stretch = 0 then Finger.index else Finger.pinky
     ⟨⟨s, fret⟩, finger, ⟨max 1 (fret - stretch)⟩⟩
 
+-- example13 が、全20割り当て × 12キーで有効な13音であることを示す。
 -- 各割り当てについて12キーをカーネルで検査する。
 set_option maxHeartbeats 8000000 in
 theorem example13_valid (key : Key) (c : Config) :
     ValidFingered key c (example13 key c) ∧ (example13 key c).length = 13 := by
   cases c <;> revert key <;> decide
 
+/- 解の存在：どのキーとどの割り当てでも、有効な13音のフレーズが存在する。 -/
 theorem exists_13_for_all_keys_and_configs (key : Key) (c : Config) :
     ∃ p, ValidFingered key c p ∧ p.length = 13 :=
   ⟨example13 key c, example13_valid key c⟩
 
+/- 上の定理の B♭ の場合。 -/
 theorem exists_13_for_all_configs (c : Config) :
     ∃ p, ValidFingered bFlat c p ∧ p.length = 13 :=
   exists_13_for_all_keys_and_configs bFlat c

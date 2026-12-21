@@ -42,7 +42,7 @@
 
 **「このフレーズなら無理なく弾ける」。その感覚を、左手の動きからどう説明できるでしょうか？**
 
-このリポジトリでは、**1音ずつ無理なく押さえられること**と、**次の音へ自然に移れること**を、左手のルールとして定義しました。そして、生成器が出すどのフレーズもそのルールを満たすことを、Lean 4 で[証明しています](LeanGuitar/GuitarPhrases.lean#L499-L508)。
+このリポジトリでは、**1音ずつ無理なく押さえられること**と、**次の音へ自然に移れること**を、左手のルールとして定義しました。そして、生成器が出すどのフレーズもそのルールを満たすことを、Lean 4 で[証明しています](LeanGuitar/GuitarPhrases.lean#L586-L596)。
 
 Lean は、プログラムと、そのプログラムについての数学的な証明を一緒に書ける言語です。ここではギターを弾くときの感覚を、Lean が確かめられる言葉にするところから始めます。
 
@@ -76,8 +76,8 @@ flowchart TD
 
 | 調べること | Lean での名前 | このモデルでのルール |
 |---|---|---|
-| その位置から届くか | [FitsHand](LeanGuitar/GuitarPhrases.lean#L383-L389) | 人差し指は基準位置、薬指・小指側は2または3フレット先 |
-| 人差し指 → 薬指・小指側 | [NaturalTransition](LeanGuitar/GuitarPhrases.lean#L392-L400) | 手の位置を保つ |
+| その位置から届くか | [FitsHand](LeanGuitar/GuitarPhrases.lean#L454-L469) | 人差し指は基準位置、薬指・小指側は2または3フレット先 |
+| 人差し指 → 薬指・小指側 | [NaturalTransition](LeanGuitar/GuitarPhrases.lean#L471-L480) | 手の位置を保つ |
 | 薬指・小指側 → 人差し指 | 同上 | 直前の押弦位置より2または3フレット低い位置へ移る。基準位置の変更も許す |
 | 人差し指を続けるとき | 同上 | 同じ弦の上で移動する |
 | 薬指・小指側を続けるとき | 同上 | この動きは許さない |
@@ -107,7 +107,7 @@ flowchart TB
     D --> H["position = 9"]
 ```
 
-実際の [FingeredNote の定義](LeanGuitar/GuitarPhrases.lean#L376-L380) はこうなっています。
+実際の [FingeredNote の定義](LeanGuitar/GuitarPhrases.lean#L447-L452) はこうなっています。
 
 ```lean
 structure FingeredNote where
@@ -119,7 +119,7 @@ structure FingeredNote where
 
 `structure` は複数の値をまとめる書き方です。`note : Note` は「名前が note、型が Note の欄」と読みます。最後の行は、等しいかの判定やデバッグ表示を Lean に用意してもらう指定です。この型の値を演奏順に並べた `List FingeredNote` がフレーズです。
 
-1弦6フレットと2弦11フレットは同じ高さの B♭ です。音高だけを記録すると、どちらを弾いたかが消えてしまいます。そこで [Note](LeanGuitar/GuitarPhrases.lean#L52-L59) に弦とフレットを記録し、必要なときに `pitch` で音高を計算します。
+1弦6フレットと2弦11フレットは同じ高さの B♭ です。音高だけを記録すると、どちらを弾いたかが消えてしまいます。そこで [Note](LeanGuitar/GuitarPhrases.lean#L65-L74) に弦とフレットを記録し、必要なときに `pitch` で音高を計算します。
 
 ### 11音の運指をどう確かめるか
 
@@ -132,7 +132,7 @@ flowchart LR
     C -->|"位置を保ち交替"| D["4音目 · 9F<br/>人・位置9"]
 ```
 
-箱の中を調べるのが `FitsHand`、矢印を調べるのが `NaturalTransition` です。この両方をフレーズ全体に求めるのが [NaturalFingering](LeanGuitar/GuitarPhrases.lean#L455-L462) です。
+箱の中を調べるのが `FitsHand`、矢印を調べるのが `NaturalTransition` です。この両方をフレーズ全体に求めるのが [NaturalFingering](LeanGuitar/GuitarPhrases.lean#L547-L549) です。
 
 ```lean
 def NaturalFingering (p : List FingeredNote) : Prop :=
@@ -164,7 +164,7 @@ def NaturalFingering (p : List FingeredNote) : Prop :=
 
 ルートは `Key`（Cを0とする `Fin 12`）で表します。各キーでは、B♭の基準形を3弦まとめて平行移動し、最小フレットが0〜11になるオクターブを選びます。開放弦も使います。例えばEのB1では6フレット分下げます。弦ごとに折り返すとBOXの形が崩れるため、移動量は3弦共通です。
 
-開始ボックスは5通り、弦の組は4通り。この組み合わせ20通りを [Config](LeanGuitar/GuitarPhrases.lean#L194-L257) で表します。
+開始ボックスは5通り、弦の組は4通り。この組み合わせ20通りを [Config](LeanGuitar/GuitarPhrases.lean#L242-L272) で表します。
 
 ![1弦から3弦の6〜14フレット。押さえられる12か所のうち今回使った7か所を濃色で示す](docs/figures/neck.svg)
 
@@ -189,7 +189,7 @@ flowchart TD
     D -->|右側| E
 ```
 
-[仕様の定義](LeanGuitar/GuitarPhrases.lean#L461-L466) は「この運指付きフレーズが条件を満たす」という主張を表します。ここでいう「有効」は、図の左側と右側の両方を満たすという意味です。
+[仕様の定義](LeanGuitar/GuitarPhrases.lean#L551-L553) は「この運指付きフレーズが条件を満たす」という主張を表します。ここでいう「有効」は、図の左側と右側の両方を満たすという意味です。
 
 ```lean
 def ValidFingered (key : Key) (c : Config) (p : List FingeredNote) : Prop :=
@@ -210,16 +210,16 @@ flowchart TD
     C -->|"満たさない"| E["除外"]
 ```
 
-たとえば途中の指使いがすべて自然でも、最後まで2本の弦しか使わなければ検査で落ちます。実際の [generate](LeanGuitar/GuitarPhrases.lean#L495-L496) には、この最終検査が1行で書かれています。
+たとえば途中の指使いがすべて自然でも、最後まで2本の弦しか使わなければ検査で落ちます。実際の [generate](LeanGuitar/GuitarPhrases.lean#L582-L584) には、この最終検査が1行で書かれています。
 
 ```lean
 def generate (key : Key) (c : Config) (length : Nat) : List (List FingeredNote) :=
   (search key c length []).filter fun p => decide (ValidFingered key c p)
 ```
 
-`filter` は条件に合うものだけを残す操作です。だから出力リストに入っているフレーズは必ず `ValidFingered` を満たします。これを**健全性**と呼び、[generate_sound](LeanGuitar/GuitarPhrases.lean#L499-L503) で証明しています。
+`filter` は条件に合うものだけを残す操作です。だから出力リストに入っているフレーズは必ず `ValidFingered` を満たします。これを**健全性**と呼び、[generate_sound](LeanGuitar/GuitarPhrases.lean#L586-L591) で証明しています。
 
-では、冒頭で約束した「生成されたフレーズは自然な運指を持つ」という定理を読んでみましょう。[証明は最後の1行](LeanGuitar/GuitarPhrases.lean#L506-L508)です。
+では、冒頭で約束した「生成されたフレーズは自然な運指を持つ」という定理を読んでみましょう。[証明は最後の1行](LeanGuitar/GuitarPhrases.lean#L593-L596)です。
 
 ```lean
 theorem generated_phrase_playable (key : Key) (c : Config) (p : List FingeredNote)
@@ -521,9 +521,9 @@ python3 tests/test_render_phrase.py
 
 | 読みたいところ | ファイルと入口 |
 |---|---|
-| 自然な運指の定義 | [GuitarPhrases.lean](LeanGuitar/GuitarPhrases.lean#L383-L399) の `FitsHand`、`NaturalTransition` |
-| フレーズ全体の有効性と証明 | [同ファイル](LeanGuitar/GuitarPhrases.lean#L455-L508) の `NaturalFingering`、`ValidFingered`、`generated_phrase_playable` |
-| ボックスと音の条件 | [同ファイル](LeanGuitar/GuitarPhrases.lean#L194-L327) の `allowed`、`checkPhrase` |
+| 自然な運指の定義 | [GuitarPhrases.lean](LeanGuitar/GuitarPhrases.lean#L454-L480) の `FitsHand`、`NaturalTransition` |
+| フレーズ全体の有効性と証明 | [同ファイル](LeanGuitar/GuitarPhrases.lean#L547-L596) の `NaturalFingering`、`ValidFingered`、`generated_phrase_playable` |
+| ボックスと音の条件 | [同ファイル](LeanGuitar/GuitarPhrases.lean#L242-L390) の `allowed`、`checkPhrase` |
 | 採点と最適性の証明 | [GuitarOptimization.lean](LeanGuitar/GuitarOptimization.lean) の `shiftCost`、`repetitionCost`、`fingeringCost`、`generate_complete`、`generateOptimal_globally_minimal` |
 | コマンドからの呼び出し | [GuitarJson.lean](GuitarJson.lean) の `main` と [出力テスト](tests/test_guitar_json.py) |
 
@@ -536,22 +536,22 @@ python3 tests/test_render_phrase.py
 
 ![スケールの隣接音は2か3半音。フレット差3以内で弦を飛ばすと6半音以上。両者は重ならない](docs/figures/skip.svg)
 
-隣のスケール音までは最大3半音。つまりこの2条件だけで弦飛びは起こりません。これを Lean で書いたのが [no_string_skip](LeanGuitar/GuitarPhrases.lean#L99-L124) です。
+隣のスケール音までは最大3半音。つまりこの2条件だけで弦飛びは起こりません。これを Lean で書いたのが [no_string_skip](LeanGuitar/GuitarPhrases.lean#L125-L152) です。
 
 ```lean
 theorem no_string_skip (key : Key) (a b : Note)
-    (h03 : AdjacentScaleNotes key a b)
-    (h08 : SmallFretStep a b) : NoStringSkip a b :=
-  no_skip_of_bounds a b (adjacent_pitch_bound a b h03) h08
+    (hadj : AdjacentScaleNotes key a b)
+    (hfret : SmallFretStep a b) : NoStringSkip a b :=
+  no_skip_of_bounds a b (adjacent_pitch_bound key a b hadj) hfret
 ```
 
-`theorem` は定理の宣言です。`a b : Note` は任意の2音。`h03` と `h08` はそれぞれの条件が成り立つことの証明です。`:=` の直前が結論、直後がその証明です。最後の1行は、内側の括弧から読みます。
+`theorem` は定理の宣言です。`a b : Note` は任意の2音。`hadj`（順次進行）と `hfret`（フレット差3以内）はそれぞれの条件が成り立つことの証明です。`:=` の直前が結論、直後がその証明です。最後の1行は、内側の括弧から読みます。
 
 ```mermaid
 flowchart TD
-    A["h03 · スケール上で隣り合う"] -->|adjacent_pitch_bound| B["音高差が3半音以内"]
+    A["hadj · スケール上で隣り合う"] -->|adjacent_pitch_bound| B["音高差が3半音以内"]
     B --> D["no_skip_of_bounds"]
-    C["h08 · フレット差が3以内"] --> D
+    C["hfret · フレット差が3以内"] --> D
     D --> E["NoStringSkip a b · 弦を飛ばさない"]
 ```
 
@@ -608,5 +608,7 @@ python3 tests/test_render_phrase.py
 ## 由来
 
 要求仕様とモデルが対話・形式検証を通じてどう発展したかは [HISTORY.md](HISTORY.md) を参照してください。
+
+証明済みの定理が何を主張しているかを読み解いた記録は、[コードリーディングの振り返り](docs/retrospective-code-reading.md) にあります。検証（証明が正しいこと）と妥当性確認（主張が意図を表していること）の観点から整理しています。
 
 [lean-study の移行時点](https://github.com/nobishii-agents/lean-study/tree/7fe698cbe7794c63bac0306c11cab8e42cedd01b) からギター関連のコードを分離した。移行前の履歴はリンク先で参照できる。
