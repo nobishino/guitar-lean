@@ -42,7 +42,7 @@
 
 **「このフレーズなら無理なく弾ける」。その感覚を、左手の動きからどう説明できるでしょうか？**
 
-このリポジトリでは、**1音ずつ無理なく押さえられること**と、**次の音へ自然に移れること**を、左手のルールとして定義しました。そして、生成器が出すどのフレーズもそのルールを満たすことを、Lean 4 で[証明しています](LeanGuitar/GuitarPhrases.lean#L538-L548)。
+このリポジトリでは、**1音ずつ無理なく押さえられること**と、**次の音へ自然に移れること**を、左手のルールとして定義しました。そして、生成器が出すどのフレーズもそのルールを満たすことを、Lean 4 で[証明しています](LeanGuitar/GuitarPhrases.lean#L586-L596)。
 
 Lean は、プログラムと、そのプログラムについての数学的な証明を一緒に書ける言語です。ここではギターを弾くときの感覚を、Lean が確かめられる言葉にするところから始めます。
 
@@ -76,8 +76,8 @@ flowchart TD
 
 | 調べること | Lean での名前 | このモデルでのルール |
 |---|---|---|
-| その位置から届くか | [FitsHand](LeanGuitar/GuitarPhrases.lean#L422-L429) | 人差し指は基準位置、薬指・小指側は2または3フレット先 |
-| 人差し指 → 薬指・小指側 | [NaturalTransition](LeanGuitar/GuitarPhrases.lean#L431-L441) | 手の位置を保つ |
+| その位置から届くか | [FitsHand](LeanGuitar/GuitarPhrases.lean#L454-L469) | 人差し指は基準位置、薬指・小指側は2または3フレット先 |
+| 人差し指 → 薬指・小指側 | [NaturalTransition](LeanGuitar/GuitarPhrases.lean#L471-L480) | 手の位置を保つ |
 | 薬指・小指側 → 人差し指 | 同上 | 直前の押弦位置より2または3フレット低い位置へ移る。基準位置の変更も許す |
 | 人差し指を続けるとき | 同上 | 同じ弦の上で移動する |
 | 薬指・小指側を続けるとき | 同上 | この動きは許さない |
@@ -107,7 +107,7 @@ flowchart TB
     D --> H["position = 9"]
 ```
 
-実際の [FingeredNote の定義](LeanGuitar/GuitarPhrases.lean#L415-L420) はこうなっています。
+実際の [FingeredNote の定義](LeanGuitar/GuitarPhrases.lean#L447-L452) はこうなっています。
 
 ```lean
 structure FingeredNote where
@@ -132,7 +132,7 @@ flowchart LR
     C -->|"位置を保ち交替"| D["4音目 · 9F<br/>人・位置9"]
 ```
 
-箱の中を調べるのが `FitsHand`、矢印を調べるのが `NaturalTransition` です。この両方をフレーズ全体に求めるのが [NaturalFingering](LeanGuitar/GuitarPhrases.lean#L500-L502) です。
+箱の中を調べるのが `FitsHand`、矢印を調べるのが `NaturalTransition` です。この両方をフレーズ全体に求めるのが [NaturalFingering](LeanGuitar/GuitarPhrases.lean#L547-L549) です。
 
 ```lean
 def NaturalFingering (p : List FingeredNote) : Prop :=
@@ -164,7 +164,7 @@ def NaturalFingering (p : List FingeredNote) : Prop :=
 
 ルートは `Key`（Cを0とする `Fin 12`）で表します。各キーでは、B♭の基準形を3弦まとめて平行移動し、最小フレットが0〜11になるオクターブを選びます。開放弦も使います。例えばEのB1では6フレット分下げます。弦ごとに折り返すとBOXの形が崩れるため、移動量は3弦共通です。
 
-開始ボックスは5通り、弦の組は4通り。この組み合わせ20通りを [Config](LeanGuitar/GuitarPhrases.lean#L225-L254) で表します。
+開始ボックスは5通り、弦の組は4通り。この組み合わせ20通りを [Config](LeanGuitar/GuitarPhrases.lean#L242-L272) で表します。
 
 ![1弦から3弦の6〜14フレット。押さえられる12か所のうち今回使った7か所を濃色で示す](docs/figures/neck.svg)
 
@@ -189,7 +189,7 @@ flowchart TD
     D -->|右側| E
 ```
 
-[仕様の定義](LeanGuitar/GuitarPhrases.lean#L504-L506) は「この運指付きフレーズが条件を満たす」という主張を表します。ここでいう「有効」は、図の左側と右側の両方を満たすという意味です。
+[仕様の定義](LeanGuitar/GuitarPhrases.lean#L551-L553) は「この運指付きフレーズが条件を満たす」という主張を表します。ここでいう「有効」は、図の左側と右側の両方を満たすという意味です。
 
 ```lean
 def ValidFingered (key : Key) (c : Config) (p : List FingeredNote) : Prop :=
@@ -210,16 +210,16 @@ flowchart TD
     C -->|"満たさない"| E["除外"]
 ```
 
-たとえば途中の指使いがすべて自然でも、最後まで2本の弦しか使わなければ検査で落ちます。実際の [generate](LeanGuitar/GuitarPhrases.lean#L534-L536) には、この最終検査が1行で書かれています。
+たとえば途中の指使いがすべて自然でも、最後まで2本の弦しか使わなければ検査で落ちます。実際の [generate](LeanGuitar/GuitarPhrases.lean#L582-L584) には、この最終検査が1行で書かれています。
 
 ```lean
 def generate (key : Key) (c : Config) (length : Nat) : List (List FingeredNote) :=
   (search key c length []).filter fun p => decide (ValidFingered key c p)
 ```
 
-`filter` は条件に合うものだけを残す操作です。だから出力リストに入っているフレーズは必ず `ValidFingered` を満たします。これを**健全性**と呼び、[generate_sound](LeanGuitar/GuitarPhrases.lean#L538-L543) で証明しています。
+`filter` は条件に合うものだけを残す操作です。だから出力リストに入っているフレーズは必ず `ValidFingered` を満たします。これを**健全性**と呼び、[generate_sound](LeanGuitar/GuitarPhrases.lean#L586-L591) で証明しています。
 
-では、冒頭で約束した「生成されたフレーズは自然な運指を持つ」という定理を読んでみましょう。[証明は最後の1行](LeanGuitar/GuitarPhrases.lean#L545-L548)です。
+では、冒頭で約束した「生成されたフレーズは自然な運指を持つ」という定理を読んでみましょう。[証明は最後の1行](LeanGuitar/GuitarPhrases.lean#L593-L596)です。
 
 ```lean
 theorem generated_phrase_playable (key : Key) (c : Config) (p : List FingeredNote)
@@ -521,9 +521,9 @@ python3 tests/test_render_phrase.py
 
 | 読みたいところ | ファイルと入口 |
 |---|---|
-| 自然な運指の定義 | [GuitarPhrases.lean](LeanGuitar/GuitarPhrases.lean#L422-L441) の `FitsHand`、`NaturalTransition` |
-| フレーズ全体の有効性と証明 | [同ファイル](LeanGuitar/GuitarPhrases.lean#L500-L548) の `NaturalFingering`、`ValidFingered`、`generated_phrase_playable` |
-| ボックスと音の条件 | [同ファイル](LeanGuitar/GuitarPhrases.lean#L225-L364) の `allowed`、`checkPhrase` |
+| 自然な運指の定義 | [GuitarPhrases.lean](LeanGuitar/GuitarPhrases.lean#L454-L480) の `FitsHand`、`NaturalTransition` |
+| フレーズ全体の有効性と証明 | [同ファイル](LeanGuitar/GuitarPhrases.lean#L547-L596) の `NaturalFingering`、`ValidFingered`、`generated_phrase_playable` |
+| ボックスと音の条件 | [同ファイル](LeanGuitar/GuitarPhrases.lean#L242-L390) の `allowed`、`checkPhrase` |
 | 採点と最適性の証明 | [GuitarOptimization.lean](LeanGuitar/GuitarOptimization.lean) の `shiftCost`、`repetitionCost`、`fingeringCost`、`generate_complete`、`generateOptimal_globally_minimal` |
 | コマンドからの呼び出し | [GuitarJson.lean](GuitarJson.lean) の `main` と [出力テスト](tests/test_guitar_json.py) |
 
