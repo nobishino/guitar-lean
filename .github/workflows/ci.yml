@@ -21,19 +21,21 @@ jobs:
           for file in LeanGuitar/*.lean LeanGuitar.lean GuitarJson.lean; do
             lake env lean -DwarningAsError=true "$file" || exit 1
           done
-      - name: Test JSON output
-        run: python3 tests/test_guitar_json.py
-      - name: Generate 13-note phrases
-        shell: bash
+      # JSON出力テストと20件の生成は、どちらもビルド済みの guitar-json だけを使い、
+      # 互いの出力に依存しないので同じランナーで並行に実行する。ログは [json-test] /
+      # [generate] で区別し、両方の終了コードを個別に回収する。一方でも失敗すれば
+      # このステップが失敗し、後続の検証・アップロードは実行されない。
+      # 各CLI呼び出しと生成の所要時間は標準エラーに記録する（JSONには混ぜない）。
+      # 20件の生成は GENERATE_JOBS 件まで同時に実行する（各configは独立で、専用の
+      # generated-json/<config>.json に書く）。値の根拠は docs/guitar-json.md を参照。
+      - name: Test JSON output and generate 13-note phrases in parallel
+        env:
+          PYTHONUNBUFFERED: "1"
+          GENERATE_JOBS: "2"
         run: |
-          set -euo pipefail
-          mkdir -p generated-json
-          for box in {1..5}; do
-            for string in {1..4}; do
-              config="c${box}${string}"
-              .lake/build/bin/guitar-json "$config" 13 > "generated-json/$config.json"
-            done
-          done
+          python3 tools/run_parallel.py \
+            --task json-test 'python3 tests/test_guitar_json.py' \
+            --task generate 'python3 tools/generate_phrases.py --out-dir generated-json --length 13'
       - name: Independently validate all generated JSON
         run: python3 tests/test_guitar_json.py --directory generated-json
       - name: Upload generated phrases

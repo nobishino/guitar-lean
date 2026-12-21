@@ -1,26 +1,77 @@
-"""Run after lake build guitar-json, from the repository root."""
+"""Run after lake build guitar-json, from the repository root.
+
+各CLI呼び出しの所要時間を標準エラーに1行ずつ記録し、最後に遅い順の上位と
+全体の実時間を要約する。JSON（標準出力）の検査結果には混ぜない。
+"""
 import argparse
 import json
 import subprocess
+import sys
+import time
 from pathlib import Path
 
 
 KEYS = "c cs d eb e f fs g gs a bb b".split()
+TIMINGS = []  # (経過秒, 呼び出しの説明)
+
+
+def log(message):
+    # バッファリングで時刻がまとめて出ないよう、1行ごとに flush する。
+    print(message, file=sys.stderr, flush=True)
+
+
+def describe(config, length, args):
+    """キー・config・音数・モードを、既定値かどうかも区別して表す。"""
+    if "--root" in args:
+        key = args[args.index("--root") + 1]
+    else:
+        key = "bb(既定)"
+    if "--example" in args:
+        mode = "example"
+    elif "--shift-only" in args:
+        mode = "shift-only"
+    else:
+        mode = "通常最適化(既定)"
+    extra = []
+    rest = iter(args)
+    for a in rest:
+        if a == "--root":
+            next(rest, None)
+        elif a not in ("--example", "--shift-only"):
+            extra.append(a)
+    text = f"key={key} config={config} length={length} mode={mode}"
+    return text + (f" args={' '.join(extra)}" if extra else "")
 
 
 def run(config, length, expected, *args):
+    target = describe(config, length, args)
+    start = time.monotonic()
     result = subprocess.run(
         [".lake/build/bin/guitar-json", config, str(length), *args],
         capture_output=True, text=True, check=False,
     )
-    assert result.returncode == expected, result
+    elapsed = time.monotonic() - start
+    TIMINGS.append((elapsed, target))
+    log(f"[time] {target} exit={result.returncode} expected={expected} elapsed={elapsed:.2f}s")
+    assert result.returncode == expected, (target, result)
     if expected:
-        assert not result.stdout and result.stderr, result
+        assert not result.stdout and result.stderr, (target, result)
         return
     data = json.loads(result.stdout)
     root = args[args.index("--root") + 1] if "--root" in args else "bb"
     validate(data, config, length, KEYS.index(root))
     return data
+
+
+def summarize(wall, top=10):
+    total = sum(t for t, _ in TIMINGS)
+    log(f"[time] 要約: CLI呼び出し {len(TIMINGS)} 件、CLI時間の合計 {total:.2f}s、全体の実時間 {wall:.2f}s")
+    log(f"[time] 遅い順の上位 {min(top, len(TIMINGS))} 件:")
+    for elapsed, target in sorted(TIMINGS, reverse=True)[:top]:
+        log(f"[time]   {elapsed:8.2f}s  {target}")
+    example = [t for t, d in TIMINGS if "mode=example" in d]
+    if example:
+        log(f"[time] --example 全{len(example)}件の合計 {sum(example):.2f}s")
 
 
 def validate(data, config, length, pc=10):
@@ -89,6 +140,15 @@ def main():
     if args.directory is not None:
         validate_directory(args.directory)
         return
+    start = time.monotonic()
+    try:
+        run_cli_tests()
+    finally:
+        # 失敗したときも、それまでの計測結果を残す。
+        summarize(time.monotonic() - start)
+
+
+def run_cli_tests():
     run("c11", 13, 2, "--root", "unknown")
     run("c11", 11, 2, "--example")
     run("c11", 13, 2, "--example", "--shift-only")
