@@ -609,4 +609,6 @@ python3 tests/test_render_phrase.py
 
 要求仕様とモデルが対話・形式検証を通じてどう発展したかは [HISTORY.md](HISTORY.md) を参照してください。
 
+証明済みの定理が何を主張しているかを読み解いた記録は、[コードリーディングの振り返り](docs/retrospective-code-reading.md) にあります。検証（証明が正しいこと）と妥当性確認（主張が意図を表していること）の観点から整理しています。
+
 [lean-study の移行時点](https://github.com/nobishii-agents/lean-study/tree/7fe698cbe7794c63bac0306c11cab8e42cedd01b) からギター関連のコードを分離した。移行前の履歴はリンク先で参照できる。
