@@ -576,7 +576,7 @@ gh run download "$run_id" --repo nobishino/guitar-lean --name guitar-phrases-13 
 
 ### バージョン付きの配布（GitHub Releases）
 
-`v*` タグを push すると、CI の検証と全20フレーズの生成が成功した後に、JSON一式を `guitar-phrases-13.zip`、TAB譜・指板図のSVG/PNG/全20ページ分のPDFを `guitar-phrases-tab.zip` として Release に公開します。PDF単体も `guitar-phrases-tab.pdf` として公開します。main への push で GitHub Pages にビューアとB♭版PDFを公開します。B♭以外の11キーはキーごとに並列で通常の最適化を行い、生成器に変更がなければJSONのキャッシュを再利用します。全240枚のSVGが揃った場合だけ公開します。初回は Settings → Pages → Build and deployment → Source を GitHub Actions に設定してください。どちらも既存の `guitar-phrases-13.zip` の互換性に影響しません。
+`v*` タグを push すると、CI の検証と全20フレーズの生成が成功した後に、JSON一式を `guitar-phrases-13.zip`、TAB譜・指板図のSVG/PNG/全20ページ分のPDFを `guitar-phrases-tab.zip` として Release に公開します。PDF単体も `guitar-phrases-tab.pdf` として公開します。main への push で GitHub Pages にビューアとB♭版PDFを公開します。B♭以外の11キーはキーごとに並列で通常の最適化を行い、生成器に変更がなければJSONのキャッシュを再利用します。全240枚のSVGが揃った場合だけ公開します。タブのタイトルは `Pentatonic Phrases` で、共有用の文字なし指板図（`web/assets/og-image.png`、1200×630）とファビコンも一緒に公開します。PNGは `python3 tools/render_site_images.py` でSVGから作り直せます。初回は Settings → Pages → Build and deployment → Source を GitHub Actions に設定してください。どちらも既存の `guitar-phrases-13.zip` の互換性に影響しません。
 
 ```sh
 git switch main

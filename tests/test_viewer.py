@@ -102,6 +102,12 @@ with sync_playwright() as pw:
             page.keyboard.press("d")
         page.keyboard.press("e")
     check()
+    # 全240譜を切り替えた後もタブのタイトルは固定で、ファビコンと共有画像を取得できる。
+    assert page.title() == "Pentatonic Phrases"
+    for href in page.eval_on_selector_all("link[rel=icon]", "els => els.map(e => e.href)") + [
+            url + "assets/og-image.png"]:
+        response = page.request.get(href)
+        assert response.ok and response.headers["content-type"].startswith("image/"), href
     for w, h in [(390, 844), (844, 390), (768, 1024), (1280, 720)]:
         page.set_viewport_size(dict(width=w, height=h))
         assert_no_overlap()
