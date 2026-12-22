@@ -116,7 +116,7 @@ def NaturalTransition (a b : FingeredNote) : Prop :=
 
 2行目だけ、手の位置ではなくフレットの差で書かれています。これがこの記事の後半の話につながるところで、小指で押さえたまま、人差し指を伸ばしたり縮めたりする動きを許しています。
 
-フレーズ全体については、全部の音が `FitsHand` を満たし、隣り合う全部の2音が `NaturalTransition` を満たすことを `NaturalFingering` として要求します。そして、生成器が出すどのフレーズもこれを満たす、というのが次の定理です。
+フレーズ全体については、全部の音が `FitsHand` を満たし、隣り合う全部の2音が `NaturalTransition` を満たすことを `NaturalFingering` として要求します。そして、生成器が出すどのフレーズもこれを満たす、というのが次の定理（[`generated_phrase_playable`](https://github.com/nobishino/guitar-lean/blob/85a7c569868f07143a5b6e0b138be0196374d7d5/LeanGuitar/GuitarPhrases.lean#L594-L595)）です。
 
 ```lean
 theorem generated_phrase_playable (key : Key) (c : Config) (p : List FingeredNote)
