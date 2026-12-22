@@ -127,10 +127,10 @@ theorem generated_phrase_playable (key : Key) (c : Config) (p : List FingeredNot
 
 ## モデルから導出された付随的な定理
 
-- 薬指・小指の次の音は、それより高いフレットにならない（`pinky_no_higher`）
-- 人差し指から別の弦の押弦へ移るとき、フレットは下がらない（`index_no_backward_cross`）
-- 開放弦以外から別の弦へ移るときは、人差し指と薬指・小指が交替する（`cross_alternates`）
-- 手の位置が変わるのは、人差し指の同じ弦のスライドか、薬指・小指から2か3フレット戻る人差し指への移動だけ（`shift_is_slide_or_stretch`）
+- 薬指・小指の次の音は、それより高いフレットにならない（[`pinky_no_higher`](https://github.com/nobishino/guitar-lean/blob/85a7c569868f07143a5b6e0b138be0196374d7d5/LeanGuitar/GuitarPhrases.lean#L494-L497)）
+- 人差し指から別の弦の押弦へ移るとき、フレットは下がらない（[`index_no_backward_cross`](https://github.com/nobishino/guitar-lean/blob/85a7c569868f07143a5b6e0b138be0196374d7d5/LeanGuitar/GuitarPhrases.lean#L504-L509)）
+- 開放弦以外から別の弦へ移るときは、人差し指と薬指・小指が交替する（[`cross_alternates`](https://github.com/nobishino/guitar-lean/blob/85a7c569868f07143a5b6e0b138be0196374d7d5/LeanGuitar/GuitarPhrases.lean#L517-L521)）
+- 手の位置が変わるのは、人差し指の同じ弦のスライドか、薬指・小指から2か3フレット戻る人差し指への移動だけ（[`shift_is_slide_or_stretch`](https://github.com/nobishino/guitar-lean/blob/85a7c569868f07143a5b6e0b138be0196374d7d5/LeanGuitar/GuitarPhrases.lean#L529-L535)）
 
 これらの性質は個別に要求しなくても他の要求事項から定理として導出されてました。
 
