@@ -8,7 +8,7 @@
 - pinky-pivot.svg    : 小指を支点にした人差し指の伸縮（旧ルールと現在のルール）
 - tab-plain.svg      : List Note に相当する普通の TAB 譜（B♭ c11 の11音）
 - tab-fingered.svg   : List FingeredNote に相当する、指と手の位置を書き込んだ TAB 譜
-- chatgpt-hard-tab.svg : ChatGPT が出した弾きにくい TAB 譜の例（2つの抜粋）
+- chatgpt-hard-tab.svg : ChatGPT が出した弾きにくい TAB 譜の例（抜粋）
 - pentatonic-boxes.svg : B♭マイナーペンタトニックの5つのボックス（白黒）
 - tab-example.svg    : 3ボックスにまたがる練習フレーズの例（guitar-json c21 13 の出力）
 
@@ -280,10 +280,9 @@ def tab_fingered():
 
 
 def chatgpt_hard_tab():
-    """ChatGPT が出した弾きにくい TAB 譜の2つの抜粋。弾きにくい音だけを強調する。"""
+    """ChatGPT が出した弾きにくい TAB 譜の抜粋。弾きにくい音だけを強調する。"""
     examples = [
-        ("例1：10音目の3弦6Fが弾きにくい", 8, [(4, 11), (4, 8), (3, 6), (4, 8), (5, 11)], 2),
-        ("例2：冒頭、5弦から3弦へ移る途中の4弦11Fが弾きにくい", 1, [(5, 13), (4, 11), (3, 8), (3, 10), (3, 13)], 1),
+        ("10音目の3弦6Fが弾きにくい", 8, [(4, 11), (4, 8), (3, 6), (4, 8), (5, 11)], 2),
     ]
     e = []
     y0 = 30

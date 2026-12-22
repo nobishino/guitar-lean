@@ -1,8 +1,5 @@
 # ギターの「弾きやすい運指」を Lean 4 で書いてみた（仮）
 
-<!-- 記事本体。文体と語彙は reference/history-draft.md（本人の語りの添削版）に合わせている。〔〕は本人が後で補う箇所。
-文体のルール：地の文はです・ます調で統一し、だ・である調の文や体言止めを要所に混ぜない（箇条書きと表の中は除く）。 -->
-
 趣味のギターで、ペンタトニックスケールの練習をしています。ペンタトニックスケールには、ボックスと呼ばれる、弾くためのポジションが5種類あります。
 
 ![B♭マイナーペンタトニックの5つのボックスの指板図。ボックス1は6〜9F、ボックス2は8〜11F、ボックス3は10〜14F、ボックス4は13〜16F、ボックス5は15〜18Fで、各弦に2音ずつ並ぶ。ルートのB♭を黒丸、そのほかのスケール音を白丸で示す](images/pentatonic-boxes.svg)
@@ -13,7 +10,7 @@
 
 最初にいくつかこういうフレーズを自分で考えて、それをお手本にChatGPTに他のポジションのフレーズを作ってもらおうとしました。それにあたって弾きやすいフレーズであるための条件を説明したのですが、出てきたフレーズは、説明した条件は満たしているのに実際には弾きにくい、ということが何回か起きました。
 
-![ChatGPT が出した弾きにくいTAB譜の例。例1は8〜12音目で、4弦11F・4弦8F・3弦6F・4弦8F・5弦11Fと続き、10音目の3弦6Fが弾きにくい。例2は1〜5音目で、5弦13F・4弦11F・3弦8F・3弦10F・3弦13Fと、冒頭で5弦から3弦へ移る途中の2音目の4弦11Fが弾きにくい](images/chatgpt-hard-tab.svg)
+![ChatGPT が出した弾きにくいTAB譜の例。8〜12音目で、4弦11F・4弦8F・3弦6F・4弦8F・5弦11Fと続き、10音目の3弦6Fが弾きにくい](images/chatgpt-hard-tab.svg)
 
 そこで(実用とLean 4の勉強を兼ねて)、弾きやすいフレーズであるための条件を Lean 4 でモデル化し、生成アルゴリズムもプログラムとして書いて、生成されたフレーズが条件を満たしていることを証明してみることにしました。それが [guitar-lean](https://github.com/nobishino/guitar-lean) です。できあがったフレーズは[練習サイト](https://nobishino.github.io/guitar-lean/)で弾けます。
 
@@ -23,7 +20,7 @@
 
 ChatGPTに自分が出していた条件には運指のことは含めていませんでした。運指のことまで言わなくても、弾きやすいフレーズを作れるんじゃないかと甘く考えていたためです。
 
-Leanでの生成を始める段階で、運指まで含めてちゃんとモデルを作ることにしました。具体的には、フレーズの中の1音を「押さえる場所」「使う指」「手の位置」の3つの組で表しています。（以下のコードは [LeanGuitar/GuitarPhrases.lean](https://github.com/nobishino/guitar-lean/blob/main/LeanGuitar/GuitarPhrases.lean) からの抜粋で、`deriving` の行と証明は省いています）。
+Leanでの生成を始める段階で、運指まで含めてちゃんとモデルを作ることにしました。具体的には、フレーズの中の1音を「押さえる場所」「使う指」「手の位置」の3つの組で表しています。（以下のコードは [LeanGuitar/GuitarPhrases.lean](https://github.com/nobishino/guitar-lean/blob/85a7c569868f07143a5b6e0b138be0196374d7d5/LeanGuitar/GuitarPhrases.lean) からの抜粋で、`deriving` の行と証明は省いています）。
 
 ```lean
 inductive Finger where
@@ -37,6 +34,8 @@ structure FingeredNote where
   finger : Finger
   hand : HandState
 ```
+
+[LeanGuitar/GuitarPhrases.lean#L438-L451](https://github.com/nobishino/guitar-lean/blob/85a7c569868f07143a5b6e0b138be0196374d7d5/LeanGuitar/GuitarPhrases.lean#L438-L451)
 
 - `Note` は、弦とフレットの組です。音の高さではなく押さえる場所を記録しているので、同じ B♭ でも1弦6Fと2弦11Fは区別されます。
 - `Finger` は使う指で、人差し指（`index`）、薬指・小指（`pinky`）、開放弦（`openString`）の3種類です。
@@ -75,6 +74,8 @@ def FitsHand (n : FingeredNote) : Prop :=
               n.note.fret = n.hand.position + 3)
 ```
 
+[LeanGuitar/GuitarPhrases.lean#L463-L469](https://github.com/nobishino/guitar-lean/blob/85a7c569868f07143a5b6e0b138be0196374d7d5/LeanGuitar/GuitarPhrases.lean#L463-L469)
+
 指板の上で描くと、こうなります。
 
 ![FitsHand の図。3弦の9F〜13Fで、手の位置が10のとき、人差し指は10F、11Fは中指の場所で使わず、薬指・小指は12Fか13Fを押さえる](images/fits-hand.svg)
@@ -99,6 +100,8 @@ def NaturalTransition (a b : FingeredNote) : Prop :=
   | _, .openString => True
 ```
 
+[LeanGuitar/GuitarPhrases.lean#L472-L480](https://github.com/nobishino/guitar-lean/blob/85a7c569868f07143a5b6e0b138be0196374d7d5/LeanGuitar/GuitarPhrases.lean#L472-L480)
+
 1行ずつ、指板の上の動きに直すと次のとおりです。
 
 ![NaturalTransition の図。人差し指から薬指・小指へは手の位置を保つ。薬指・小指から人差し指へは2か3フレット低い所へ移り、手の位置は1つずれてもよい。人差し指を続けるのは同じ弦の上のスライドだけ。薬指・小指は続けて使わない](images/transitions.svg)
@@ -119,6 +122,8 @@ def NaturalTransition (a b : FingeredNote) : Prop :=
 theorem generated_phrase_playable (key : Key) (c : Config) (p : List FingeredNote)
     (length : Nat) (h : p ∈ generate key c length) : NaturalFingering p
 ```
+
+[LeanGuitar/GuitarPhrases.lean#L594-L595](https://github.com/nobishino/guitar-lean/blob/85a7c569868f07143a5b6e0b138be0196374d7d5/LeanGuitar/GuitarPhrases.lean#L594-L595)
 
 ## モデルから導出された付随的な定理
 
@@ -142,11 +147,15 @@ theorem generated_phrase_playable (key : Key) (c : Config) (p : List FingeredNot
                       a.note.fret = b.note.fret + 3
 ```
 
+[LeanGuitar/GuitarPhrases.lean#L475-L476](https://github.com/nobishino/guitar-lean/blob/85a7c569868f07143a5b6e0b138be0196374d7d5/LeanGuitar/GuitarPhrases.lean#L475-L476)
+
 最初はこうなっていたようです。
 
 ```lean
   | .pinky, .index => a.hand = b.hand
 ```
+
+[LeanGuitar/GuitarPhrases.lean#L395](https://github.com/nobishino/guitar-lean/blob/9e01c23a15f24faf0f3bd73e3b12c81adf90e7d4/LeanGuitar/GuitarPhrases.lean#L395)（伸縮を許す前のコミット）
 
 薬指・小指から人差し指へ移るときも、手の位置を保たなければいけない、というルールです。手の位置というのはこのモデルだと人差し指を置くフレット数で定義しているので、人差し指→小指→人差し指という運指の時に最初と最後が同じフレットじゃないといけないという条件になっています。
 
