@@ -565,6 +565,8 @@ flowchart TD
 
 CIは検証成功後、JSON v3形式で全20通りの13音の最適フレーズ（標準の combined 評価）を生成し、Actions Artifact `guitar-phrases-13` として保存します。ファイル名は `c11.json` から `c54.json` までの各有効な割り当てです。あわせて、それぞれのTAB譜・指板図のSVG/PNGと全20ページ分のPDFを `guitar-phrases-tab` Artifactとして保存します。保持期間はどちらも90日です。
 
+main への push では、ビューアと一緒に、開発の経緯を書いたブログ記事 [docs/blog/article.md](docs/blog/article.md) を [tools/render_blog.py](tools/render_blog.py) で HTML にして [GitHub Pages の /blog/](https://nobishino.github.io/guitar-lean/blog/) に公開します。
+
 GitHub CLIで、mainの成功したCI実行を選んで取得できます。
 
 ```sh

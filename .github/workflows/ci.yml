@@ -101,6 +101,10 @@ jobs:
             done
           done
           python3 tests/test_viewer.py web
+      - name: Render blog article
+        run: |
+          pip install markdown==3.7
+          python3 tools/render_blog.py blog-check
       - uses: actions/upload-artifact@v4
         with:
           name: layout-check
@@ -201,6 +205,9 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
       - uses: actions/configure-pages@v5
       - uses: actions/download-artifact@v4
         with:
@@ -218,6 +225,10 @@ jobs:
           cp generated-tab/guitar-phrases-tab.pdf web/index.html web/viewer.js public/
           cp -r web/assets public/
           python3 tests/check_viewer.py public
+      - name: Render blog article
+        run: |
+          pip install markdown==3.7
+          python3 tools/render_blog.py public/blog
       - uses: actions/upload-pages-artifact@v3
         with:
           path: public
