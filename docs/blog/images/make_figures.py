@@ -9,6 +9,8 @@
 - tab-plain.svg      : List Note に相当する普通の TAB 譜（B♭ c11 の11音）
 - tab-fingered.svg   : List FingeredNote に相当する、指と手の位置を書き込んだ TAB 譜
 - chatgpt-hard-tab.svg : ChatGPT が出した弾きにくい TAB 譜の例（2つの抜粋）
+- pentatonic-boxes.svg : B♭マイナーペンタトニックの5つのボックス（白黒）
+- tab-example.svg    : 3ボックスにまたがる練習フレーズの例（guitar-json c21 13 の出力）
 
 指板は TAB と同じ向きで、上が高い弦、右へ行くほどフレットが高い。
 """
@@ -302,6 +304,69 @@ def chatgpt_hard_tab():
     (OUT / "chatgpt-hard-tab.svg").write_text(document(620, y0 - 20, "\n".join(e)), encoding="utf-8")
 
 
+# guitar-json c21 13 の出力（B♭、ボックス2〜4、1〜3弦）。(弦, フレット)
+EXAMPLE = [(2, 11), (2, 9), (2, 11), (1, 9), (1, 11), (1, 13), (1, 11), (2, 14), (2, 11), (3, 13),
+           (3, 10), (3, 13), (3, 15)]
+
+
+def tab_example():
+    e = []
+    staff, cx, sy = tab_staff(80, 30, len(EXAMPLE), col=54)
+    e += staff
+    for i, (s, f) in enumerate(EXAMPLE):
+        e.append(tab_number(cx(i), sy(s), f))
+    (OUT / "tab-example.svg").write_text(document(820, 190, "\n".join(e)), encoding="utf-8")
+
+
+def pentatonic_boxes():
+    """B♭マイナーペンタトニックの5つのボックスを白黒で描く。ルート（B♭）は黒丸。"""
+    open_midi = {6: 40, 5: 45, 4: 50, 3: 55, 2: 59, 1: 64}
+    scale = {10, 1, 3, 5, 8}
+    pitches = [m for m in range(40, 100) if m % 12 in scale]
+    low6 = [m for m in pitches if m >= 46][:5]  # 6弦6F（B♭）から始まる5つの開始音
+    ink, line = "#111111", "#888888"
+    cw, rh, gap = 36, 24, 34
+    e, x = [], 40
+    for k, start in enumerate(low6, 1):
+        i = pitches.index(start)
+        notes = []
+        for j, string in enumerate([6, 5, 4, 3, 2, 1]):
+            for m in pitches[i + 2 * j:i + 2 * j + 2]:
+                notes.append((string, m - open_midi[string], m % 12 == 10))
+        lo = min(f for _, f, _ in notes)
+        hi = max(f for _, f, _ in notes)
+        frets = list(range(lo, hi + 1))
+        w = len(frets) * cw
+        top = 60
+        e.append(f'<text x="{x + w / 2}" y="32" font-size="16" font-weight="700" fill="{ink}" '
+                 f'text-anchor="middle">ボックス{k}</text>')
+        for s in range(1, 7):
+            y = top + (s - 1) * rh
+            e.append(f'<line x1="{x}" y1="{y}" x2="{x + w}" y2="{y}" stroke="{line}" stroke-width="1.2"/>')
+        for n in range(len(frets) + 1):
+            e.append(f'<line x1="{x + n * cw}" y1="{top}" x2="{x + n * cw}" y2="{top + 5 * rh}" '
+                     f'stroke="{line}" stroke-width="1.2"/>')
+        for n, f in enumerate(frets):
+            e.append(f'<text x="{x + (n + 0.5) * cw}" y="{top + 5 * rh + 24}" font-size="12" fill="{ink}" '
+                     f'text-anchor="middle">{f}F</text>')
+        for string, f, root in notes:
+            cx, cy = x + (f - lo + 0.5) * cw, top + (string - 1) * rh
+            e.append(f'<circle cx="{cx}" cy="{cy}" r="8.5" fill="{ink if root else "white"}" '
+                     f'stroke="{ink}" stroke-width="1.8"/>')
+        if k == 1:
+            for s in range(1, 7):
+                e.append(f'<text x="{x - 8}" y="{top + (s - 1) * rh + 4}" font-size="11" fill="{ink}" '
+                         f'text-anchor="end">{s}弦</text>')
+        x += w + gap
+    width = x - gap + 24
+    legend_y = top + 5 * rh + 54
+    e.append(f'<circle cx="48" cy="{legend_y - 4}" r="7" fill="{ink}"/>'
+             f'<text x="62" y="{legend_y}" font-size="13" fill="{ink}">ルート（B♭）</text>'
+             f'<circle cx="168" cy="{legend_y - 4}" r="7" fill="white" stroke="{ink}" stroke-width="1.8"/>'
+             f'<text x="182" y="{legend_y}" font-size="13" fill="{ink}">そのほかのスケール音（D♭・E♭・F・A♭）</text>')
+    (OUT / "pentatonic-boxes.svg").write_text(document(width, legend_y + 20, "\n".join(e)), encoding="utf-8")
+
+
 if __name__ == "__main__":
     fits_hand()
     transitions()
@@ -309,6 +374,8 @@ if __name__ == "__main__":
     tab_plain()
     tab_fingered()
     chatgpt_hard_tab()
+    tab_example()
+    pentatonic_boxes()
     for name in ("fits-hand.svg", "transitions.svg", "pinky-pivot.svg", "tab-plain.svg", "tab-fingered.svg",
-                 "chatgpt-hard-tab.svg"):
+                 "chatgpt-hard-tab.svg", "tab-example.svg", "pentatonic-boxes.svg"):
         print(OUT / name)
