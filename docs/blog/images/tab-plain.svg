@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 230" width="820" height="230" font-family="Noto Sans CJK JP, Hiragino Sans, Meiryo, sans-serif">
+<defs><marker id="arrow-navy" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#162945"/></marker><marker id="arrow-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#c2410c"/></marker></defs>
+<rect width="100%" height="100%" fill="white"/>
+<text x="24" y="32" font-size="17" font-weight="700" fill="#162945" text-anchor="start">List Note：普通の TAB 譜（弦とフレット）</text>
+<text x="66" y="75" font-size="13" fill="#577087" text-anchor="end">1弦</text>
+<line x1="80" y1="70" x2="800" y2="70" stroke="#577087" stroke-width="1.2"/>
+<text x="66" y="101" font-size="13" fill="#577087" text-anchor="end">2弦</text>
+<line x1="80" y1="96" x2="800" y2="96" stroke="#577087" stroke-width="1.2"/>
+<text x="66" y="127" font-size="13" fill="#577087" text-anchor="end">3弦</text>
+<line x1="80" y1="122" x2="800" y2="122" stroke="#577087" stroke-width="1.2"/>
+<text x="66" y="153" font-size="13" fill="#577087" text-anchor="end">4弦</text>
+<line x1="80" y1="148" x2="800" y2="148" stroke="#577087" stroke-width="1.2"/>
+<text x="66" y="179" font-size="13" fill="#577087" text-anchor="end">5弦</text>
+<line x1="80" y1="174" x2="800" y2="174" stroke="#577087" stroke-width="1.2"/>
+<text x="66" y="205" font-size="13" fill="#577087" text-anchor="end">6弦</text>
+<line x1="80" y1="200" x2="800" y2="200" stroke="#577087" stroke-width="1.2"/>
+<rect x="106.5" y="58" width="27" height="24" rx="6" fill="white"/><text x="120.0" y="77" font-size="19" font-weight="700" fill="#162945" text-anchor="middle">6</text>
+<rect x="170.5" y="58" width="27" height="24" rx="6" fill="white"/><text x="184.0" y="77" font-size="19" font-weight="700" fill="#162945" text-anchor="middle">9</text>
+<rect x="230.0" y="58" width="36" height="24" rx="6" fill="white"/><text x="248.0" y="77" font-size="19" font-weight="700" fill="#162945" text-anchor="middle">11</text>
+<rect x="298.5" y="58" width="27" height="24" rx="6" fill="white"/><text x="312.0" y="77" font-size="19" font-weight="700" fill="#162945" text-anchor="middle">9</text>
+<rect x="358.0" y="84" width="36" height="24" rx="6" fill="white"/><text x="376.0" y="103" font-size="19" font-weight="700" fill="#162945" text-anchor="middle">11</text>
+<rect x="426.5" y="84" width="27" height="24" rx="6" fill="white"/><text x="440.0" y="103" font-size="19" font-weight="700" fill="#162945" text-anchor="middle">9</text>
+<rect x="486.0" y="84" width="36" height="24" rx="6" fill="white"/><text x="504.0" y="103" font-size="19" font-weight="700" fill="#162945" text-anchor="middle">11</text>
+<rect x="550.0" y="84" width="36" height="24" rx="6" fill="white"/><text x="568.0" y="103" font-size="19" font-weight="700" fill="#162945" text-anchor="middle">14</text>
+<rect x="614.0" y="84" width="36" height="24" rx="6" fill="white"/><text x="632.0" y="103" font-size="19" font-weight="700" fill="#162945" text-anchor="middle">11</text>
+<rect x="678.0" y="110" width="36" height="24" rx="6" fill="white"/><text x="696.0" y="129" font-size="19" font-weight="700" fill="#162945" text-anchor="middle">13</text>
+<rect x="742.0" y="84" width="36" height="24" rx="6" fill="white"/><text x="760.0" y="103" font-size="19" font-weight="700" fill="#162945" text-anchor="middle">11</text>
+</svg>

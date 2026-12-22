@@ -6,6 +6,9 @@
 - fits-hand.svg      : FitsHand（1音をその手の位置で押さえられるか）
 - transitions.svg    : NaturalTransition（隣り合う2音の指の移り方）
 - pinky-pivot.svg    : 小指を支点にした人差し指の伸縮（旧ルールと現在のルール）
+- tab-plain.svg      : List Note に相当する普通の TAB 譜（B♭ c11 の11音）
+- tab-fingered.svg   : List FingeredNote に相当する、指と手の位置を書き込んだ TAB 譜
+- chatgpt-hard-tab.svg : ChatGPT が出した弾きにくい TAB 譜の例（2つの抜粋）
 
 指板は TAB と同じ向きで、上が高い弦、右へ行くほどフレットが高い。
 """
@@ -211,9 +214,101 @@ def pinky_pivot():
     (OUT / "pinky-pivot.svg").write_text(document(920, 320, "\n".join(parts)), encoding="utf-8")
 
 
+# B♭ c11 の11音（tests/fixtures/phrases/bb_c11_11.json と同じ）。(弦, フレット, 指, 手の位置)
+PHRASE = [(1, 6, "index", 6), (1, 9, "index", 9), (1, 11, "pinky", 9), (1, 9, "index", 9),
+          (2, 11, "pinky", 9), (2, 9, "index", 9), (2, 11, "index", 11), (2, 14, "pinky", 11),
+          (2, 11, "index", 11), (3, 13, "pinky", 11), (2, 11, "index", 11)]
+ORANGE = "#c2410c"
+ORANGE_BG = "#ffe3cc"
+
+
+def tab_staff(x, y, columns, col=64, row=26, label_from=1):
+    """6本の TAB 線と弦の名前。columns は列数。列 i の中心 x と弦 s の y を返す関数も返す。"""
+    e = []
+    right = x + columns * col + 16
+    for s in range(1, 7):
+        sy = y + (s - 1) * row
+        e.append(f'<text x="{x - 14}" y="{sy + 5}" font-size="13" fill="{MUTED}" text-anchor="end">{s}弦</text>')
+        e.append(f'<line x1="{x}" y1="{sy}" x2="{right}" y2="{sy}" stroke="{MUTED}" stroke-width="1.2"/>')
+    cx = lambda i: x + 8 + (i + 0.5) * col
+    sy = lambda s: y + (s - 1) * row
+    return e, cx, sy
+
+
+def tab_number(cx, sy, fret, color=NAVY, bg="white", bold=True):
+    w = 18 + 9 * len(str(fret))
+    return (f'<rect x="{cx - w / 2}" y="{sy - 12}" width="{w}" height="24" rx="6" fill="{bg}"/>'
+            f'<text x="{cx}" y="{sy + 7}" font-size="19" font-weight="{700 if bold else 400}" fill="{color}" '
+            f'text-anchor="middle">{fret}</text>')
+
+
+def tab_plain():
+    e = [text(24, 32, "List Note：普通の TAB 譜（弦とフレット）", 17, 700)]
+    staff, cx, sy = tab_staff(80, 70, len(PHRASE))
+    e += staff
+    for i, (s, f, _, _) in enumerate(PHRASE):
+        e.append(tab_number(cx(i), sy(s), f))
+    (OUT / "tab-plain.svg").write_text(document(820, 230, "\n".join(e)), encoding="utf-8")
+
+
+def tab_fingered():
+    e = [text(24, 32, "List FingeredNote：指と手の位置まで書き込んだ TAB 譜", 17, 700)]
+    staff, cx, sy = tab_staff(80, 70, len(PHRASE))
+    e += staff
+    finger_y, hand_y = sy(6) + 44, sy(6) + 74
+    e.append(text(66, finger_y + 5, "指", 13, fill=MUTED, anchor="end"))
+    e.append(text(66, hand_y + 5, "手の位置", 13, fill=MUTED, anchor="end"))
+    prev = None
+    for i, (s, f, finger, pos) in enumerate(PHRASE):
+        color = NAVY if finger == "index" else GREEN
+        e.append(tab_number(cx(i), sy(s), f, color))
+        e.append(f'<circle cx="{cx(i)}" cy="{finger_y}" r="13" fill="{color}"/>'
+                 f'<text x="{cx(i)}" y="{finger_y + 5}" font-size="13" font-weight="700" fill="white" '
+                 f'text-anchor="middle">{"人" if finger == "index" else "小"}</text>')
+        moved = prev is not None and pos != prev
+        e.append(f'<text x="{cx(i)}" y="{hand_y + 6}" font-size="16" font-weight="{700 if moved else 400}" '
+                 f'fill="{NAVY if moved else MUTED}" text-anchor="middle">{pos}</text>')
+        if moved:
+            e.append(f'<rect x="{cx(i) - 16}" y="{hand_y - 13}" width="32" height="26" rx="6" fill="none" '
+                     f'stroke="{NAVY}" stroke-width="1.6"/>')
+        prev = pos
+    e.append(text(80, hand_y + 40, "人＝人差し指　小＝薬指・小指　手の位置＝人差し指を置くフレット（枠は手の位置が変わった所）",
+                  12, fill=MUTED))
+    (OUT / "tab-fingered.svg").write_text(document(820, 330, "\n".join(e)), encoding="utf-8")
+
+
+def chatgpt_hard_tab():
+    """ChatGPT が出した弾きにくい TAB 譜の2つの抜粋。弾きにくい音だけを強調する。"""
+    examples = [
+        ("例1：10音目の3弦6Fが弾きにくい", 8, [(4, 11), (4, 8), (3, 6), (4, 8), (5, 11)], 2),
+        ("例2：冒頭、5弦から3弦へ移る途中の4弦11Fが弾きにくい", 1, [(5, 13), (4, 11), (3, 8), (3, 10), (3, 13)], 1),
+    ]
+    e = []
+    y0 = 30
+    for title, first, notes, hard in examples:
+        e.append(text(24, y0, title, 16, 700))
+        staff, cx, sy = tab_staff(80, y0 + 56, len(notes), col=96)
+        for i in range(len(notes)):
+            c = ORANGE if i == hard else MUTED
+            e.append(f'<text x="{cx(i)}" y="{y0 + 32}" font-size="13" font-weight="{700 if i == hard else 400}" '
+                     f'fill="{c}" text-anchor="middle">{first + i}音目</text>')
+        e += staff
+        for i, (s, f) in enumerate(notes):
+            if i == hard:
+                e.append(tab_number(cx(i), sy(s), f, ORANGE, ORANGE_BG))
+            else:
+                e.append(tab_number(cx(i), sy(s), f))
+        y0 += 236
+    (OUT / "chatgpt-hard-tab.svg").write_text(document(620, y0 - 20, "\n".join(e)), encoding="utf-8")
+
+
 if __name__ == "__main__":
     fits_hand()
     transitions()
     pinky_pivot()
-    for name in ("fits-hand.svg", "transitions.svg", "pinky-pivot.svg"):
+    tab_plain()
+    tab_fingered()
+    chatgpt_hard_tab()
+    for name in ("fits-hand.svg", "transitions.svg", "pinky-pivot.svg", "tab-plain.svg", "tab-fingered.svg",
+                 "chatgpt-hard-tab.svg"):
         print(OUT / name)

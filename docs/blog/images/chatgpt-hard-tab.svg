@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 620 482" width="620" height="482" font-family="Noto Sans CJK JP, Hiragino Sans, Meiryo, sans-serif">
+<defs><marker id="arrow-navy" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#162945"/></marker><marker id="arrow-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#c2410c"/></marker></defs>
+<rect width="100%" height="100%" fill="white"/>
+<text x="24" y="30" font-size="16" font-weight="700" fill="#162945" text-anchor="start">例1：10音目の3弦6Fが弾きにくい</text>
+<text x="136.0" y="62" font-size="13" font-weight="400" fill="#577087" text-anchor="middle">8音目</text>
+<text x="232.0" y="62" font-size="13" font-weight="400" fill="#577087" text-anchor="middle">9音目</text>
+<text x="328.0" y="62" font-size="13" font-weight="700" fill="#c2410c" text-anchor="middle">10音目</text>
+<text x="424.0" y="62" font-size="13" font-weight="400" fill="#577087" text-anchor="middle">11音目</text>
+<text x="520.0" y="62" font-size="13" font-weight="400" fill="#577087" text-anchor="middle">12音目</text>
+<text x="66" y="91" font-size="13" fill="#577087" text-anchor="end">1弦</text>
+<line x1="80" y1="86" x2="576" y2="86" stroke="#577087" stroke-width="1.2"/>
+<text x="66" y="117" font-size="13" fill="#577087" text-anchor="end">2弦</text>
+<line x1="80" y1="112" x2="576" y2="112" stroke="#577087" stroke-width="1.2"/>
+<text x="66" y="143" font-size="13" fill="#577087" text-anchor="end">3弦</text>
+<line x1="80" y1="138" x2="576" y2="138" stroke="#577087" stroke-width="1.2"/>
+<text x="66" y="169" font-size="13" fill="#577087" text-anchor="end">4弦</text>
+<line x1="80" y1="164" x2="576" y2="164" stroke="#577087" stroke-width="1.2"/>
+<text x="66" y="195" font-size="13" fill="#577087" text-anchor="end">5弦</text>
+<line x1="80" y1="190" x2="576" y2="190" stroke="#577087" stroke-width="1.2"/>
+<text x="66" y="221" font-size="13" fill="#577087" text-anchor="end">6弦</text>
+<line x1="80" y1="216" x2="576" y2="216" stroke="#577087" stroke-width="1.2"/>
+<rect x="118.0" y="152" width="36" height="24" rx="6" fill="white"/><text x="136.0" y="171" font-size="19" font-weight="700" fill="#162945" text-anchor="middle">11</text>
+<rect x="218.5" y="152" width="27" height="24" rx="6" fill="white"/><text x="232.0" y="171" font-size="19" font-weight="700" fill="#162945" text-anchor="middle">8</text>
+<rect x="314.5" y="126" width="27" height="24" rx="6" fill="#ffe3cc"/><text x="328.0" y="145" font-size="19" font-weight="700" fill="#c2410c" text-anchor="middle">6</text>
+<rect x="410.5" y="152" width="27" height="24" rx="6" fill="white"/><text x="424.0" y="171" font-size="19" font-weight="700" fill="#162945" text-anchor="middle">8</text>
+<rect x="502.0" y="178" width="36" height="24" rx="6" fill="white"/><text x="520.0" y="197" font-size="19" font-weight="700" fill="#162945" text-anchor="middle">11</text>
+<text x="24" y="266" font-size="16" font-weight="700" fill="#162945" text-anchor="start">例2：冒頭、5弦から3弦へ移る途中の4弦11Fが弾きにくい</text>
+<text x="136.0" y="298" font-size="13" font-weight="400" fill="#577087" text-anchor="middle">1音目</text>
+<text x="232.0" y="298" font-size="13" font-weight="700" fill="#c2410c" text-anchor="middle">2音目</text>
+<text x="328.0" y="298" font-size="13" font-weight="400" fill="#577087" text-anchor="middle">3音目</text>
+<text x="424.0" y="298" font-size="13" font-weight="400" fill="#577087" text-anchor="middle">4音目</text>
+<text x="520.0" y="298" font-size="13" font-weight="400" fill="#577087" text-anchor="middle">5音目</text>
+<text x="66" y="327" font-size="13" fill="#577087" text-anchor="end">1弦</text>
+<line x1="80" y1="322" x2="576" y2="322" stroke="#577087" stroke-width="1.2"/>
+<text x="66" y="353" font-size="13" fill="#577087" text-anchor="end">2弦</text>
+<line x1="80" y1="348" x2="576" y2="348" stroke="#577087" stroke-width="1.2"/>
+<text x="66" y="379" font-size="13" fill="#577087" text-anchor="end">3弦</text>
+<line x1="80" y1="374" x2="576" y2="374" stroke="#577087" stroke-width="1.2"/>
+<text x="66" y="405" font-size="13" fill="#577087" text-anchor="end">4弦</text>
+<line x1="80" y1="400" x2="576" y2="400" stroke="#577087" stroke-width="1.2"/>
+<text x="66" y="431" font-size="13" fill="#577087" text-anchor="end">5弦</text>
+<line x1="80" y1="426" x2="576" y2="426" stroke="#577087" stroke-width="1.2"/>
+<text x="66" y="457" font-size="13" fill="#577087" text-anchor="end">6弦</text>
+<line x1="80" y1="452" x2="576" y2="452" stroke="#577087" stroke-width="1.2"/>
+<rect x="118.0" y="414" width="36" height="24" rx="6" fill="white"/><text x="136.0" y="433" font-size="19" font-weight="700" fill="#162945" text-anchor="middle">13</text>
+<rect x="214.0" y="388" width="36" height="24" rx="6" fill="#ffe3cc"/><text x="232.0" y="407" font-size="19" font-weight="700" fill="#c2410c" text-anchor="middle">11</text>
+<rect x="314.5" y="362" width="27" height="24" rx="6" fill="white"/><text x="328.0" y="381" font-size="19" font-weight="700" fill="#162945" text-anchor="middle">8</text>
+<rect x="406.0" y="362" width="36" height="24" rx="6" fill="white"/><text x="424.0" y="381" font-size="19" font-weight="700" fill="#162945" text-anchor="middle">10</text>
+<rect x="502.0" y="362" width="36" height="24" rx="6" fill="white"/><text x="520.0" y="381" font-size="19" font-weight="700" fill="#162945" text-anchor="middle">13</text>
+</svg>
